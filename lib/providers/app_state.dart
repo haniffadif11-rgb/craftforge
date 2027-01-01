@@ -13,6 +13,7 @@ import '../models/app_models.dart';
 import '../services/addon_merger_service.dart';
 import '../services/auth_service.dart';
 import '../services/curseforge_service.dart';
+import '../services/download_notification_service.dart';
 import '../services/download_service.dart';
 import '../services/firestore_service.dart';
 
@@ -122,6 +123,11 @@ class AppState extends ChangeNotifier {
 
     _downloads = await downloadService.loadHistory();
     _storageBytes = await downloadService.calculateStorageBytes();
+
+    DownloadNotificationService.registerHandlers(
+      onCancelFromNotification: (recordId) => cancelDownload(recordId),
+      onOpenDownloadsTab: () => setActiveTab(1),
+    );
 
     _user = await authService.restoreSession();
     _phase = _user != null ? AppRoutePhase.home : AppRoutePhase.login;

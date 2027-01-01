@@ -2,7 +2,7 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'CraftForge';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.1';
   static const String developerName = '</>Anipp</>';
   static const String developerLocation = 'Malaysia';
 

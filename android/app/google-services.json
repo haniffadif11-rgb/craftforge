@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "233080036000-r1ubu6qji2928g1avmvs2tin916i77ip.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.craftforge.craftforge_bedrock",
+            "certificate_hash": "e425c0d02e5347ae79ec6fc6ff641c04681c85af"
+          }
+        },
+        {
           "client_id": "233080036000-o3ov29qf7r25213o0ke56v144vukak76.apps.googleusercontent.com",
           "client_type": 3
         }

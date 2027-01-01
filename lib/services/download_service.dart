@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../models/addon_models.dart';
 import '../models/app_models.dart';
 import 'curseforge_service.dart';
+import 'download_notification_service.dart';
 import 'manifest_parser.dart';
 
 class DownloadService {
@@ -18,6 +19,7 @@ class DownloadService {
   final Map<String, CancelToken> _cancelTokens = {};
   final Map<String, int> _lastBytes = {};
   final Map<String, DateTime> _lastTick = {};
+  final Map<String, DateTime> _lastNotifTick = {};
 
   DownloadService({
     required CurseForgeService curseForge,
@@ -122,6 +124,15 @@ class DownloadService {
       createdAt: DateTime.now(),
     );
     onProgress(record);
+    await DownloadNotificationService.requestPermission();
+    await DownloadNotificationService.updateProgress(
+      recordId: recordId,
+      title: addon.name,
+      subtitle: 'Menyediakan muat turun...',
+      progress: 0,
+      indeterminate: true,
+    );
+    _lastNotifTick[recordId] = DateTime.now();
 
     try {
       final url = await _curseForge.resolveDownloadUrl(file);
@@ -144,12 +155,32 @@ class DownloadService {
           _lastTick[recordId] = now;
           _lastBytes[recordId] = received;
 
+          final resolvedTotal = total > 0
+              ? total
+              : (file.fileLength > 0 ? file.fileLength : received);
           record = record.copyWith(
             receivedBytes: received,
-            totalBytes: total > 0 ? total : (file.fileLength > 0 ? file.fileLength : received),
+            totalBytes: resolvedTotal,
             speedBytesPerSec: speed < 0 ? 0 : speed,
           );
           onProgress(record);
+
+          final lastNotif = _lastNotifTick[recordId] ?? now;
+          final notifGapMs = now.difference(lastNotif).inMilliseconds;
+          if (notifGapMs >= 280 || received >= resolvedTotal) {
+            _lastNotifTick[recordId] = now;
+            final pct = (record.progress * 100).round().clamp(0, 100);
+            final mbSpeed = (record.speedBytesPerSec / (1024 * 1024))
+                .toStringAsFixed(1);
+            DownloadNotificationService.updateProgress(
+              recordId: recordId,
+              title: addon.name,
+              subtitle:
+                  '${formatBytes(received)} / ${formatBytes(resolvedTotal)} • $mbSpeed MB/s',
+              progress: pct,
+              indeterminate: resolvedTotal <= 0,
+            );
+          }
         },
       );
 
@@ -165,6 +196,11 @@ class DownloadService {
         packSummary: info.summary,
       );
       onProgress(record);
+      await DownloadNotificationService.complete(
+        recordId: recordId,
+        title: addon.name,
+        subtitle: 'Muat turun selesai • ${formatBytes(actualLen)}',
+      );
       return record;
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
@@ -173,14 +209,21 @@ class DownloadService {
           speedBytesPerSec: 0,
           errorMessage: 'Muat turun dibatalkan.',
         );
+        await DownloadNotificationService.dismiss(recordId);
       } else {
         final code = e.response?.statusCode;
+        final errText = code == 401 || code == 403
+            ? 'Muat turun ditolak oleh pelayan fail (HTTP $code).'
+            : 'Muat turun gagal. Sila semak sambungan internet.';
         record = record.copyWith(
           status: DownloadStatus.failed,
           speedBytesPerSec: 0,
-          errorMessage: code == 401 || code == 403
-              ? 'Muat turun ditolak oleh pelayan fail (HTTP $code).'
-              : 'Muat turun gagal. Sila semak sambungan internet.',
+          errorMessage: errText,
+        );
+        await DownloadNotificationService.fail(
+          recordId: recordId,
+          title: addon.name,
+          subtitle: errText,
         );
       }
       onProgress(record);
@@ -191,12 +234,18 @@ class DownloadService {
         speedBytesPerSec: 0,
         errorMessage: e.toString(),
       );
+      await DownloadNotificationService.fail(
+        recordId: recordId,
+        title: addon.name,
+        subtitle: e.toString(),
+      );
       onProgress(record);
       return record;
     } finally {
       _cancelTokens.remove(recordId);
       _lastBytes.remove(recordId);
       _lastTick.remove(recordId);
+      _lastNotifTick.remove(recordId);
     }
   }
 
@@ -205,6 +254,7 @@ class DownloadService {
     if (token != null && !token.isCancelled) {
       token.cancel('Dibatalkan oleh pengguna');
     }
+    DownloadNotificationService.dismiss(recordId);
   }
 
   Future<DownloadRecord?> importLocalFile() async {
