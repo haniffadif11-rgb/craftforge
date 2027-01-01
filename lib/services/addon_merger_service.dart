@@ -437,7 +437,7 @@ class AddonMergerService {
         'format_version': 2,
         'header': {
           'name': '$displayBase (BP)',
-          'description': 'Digabungkan menggunakan CraftForge Smart Merge',
+          'description': 'Digabungkan menggunakan Modra Smart Merge',
           'uuid': bpHeaderId,
           'version': [1, 0, 0],
           'min_engine_version': [1, 21, 0],
@@ -479,7 +479,7 @@ class AddonMergerService {
         'format_version': 2,
         'header': {
           'name': '$displayBase (RP)',
-          'description': 'Digabungkan menggunakan CraftForge Smart Merge',
+          'description': 'Digabungkan menggunakan Modra Smart Merge',
           'uuid': rpHeaderId,
           'version': [1, 0, 0],
           'min_engine_version': [1, 21, 0],
@@ -651,7 +651,7 @@ class AddonMergerService {
         const JsonEncoder.withIndent('  ').convert({
           'pack': {
             'pack_format': packFormat,
-            'description': 'Digabungkan oleh CraftForge',
+            'description': 'Digabungkan oleh Modra',
           },
         }),
       ),
@@ -705,6 +705,6 @@ class AddonMergerService {
 
   static String _sanitizeBaseName(String raw) {
     final cleaned = raw.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
-    return cleaned.isEmpty ? 'CraftForge_Merged' : cleaned;
+    return cleaned.isEmpty ? 'Modra_Merged' : cleaned;
   }
 }

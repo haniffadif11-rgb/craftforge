@@ -101,18 +101,25 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
                 height: 62,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(30),
-                  boxShadow: const [
+                  boxShadow: [
                     BoxShadow(
-                      color: Color(0x57000000),
-                      blurRadius: 34,
-                      offset: Offset(0, 16),
+                      color: Color(p.isLight ? 0x26000000 : 0x66000000),
+                      blurRadius: 30,
+                      offset: const Offset(0, 12),
                     ),
+                    if (p.isLight)
+                      const BoxShadow(
+                        color: Color(0x80FFFFFF),
+                        blurRadius: 0,
+                        spreadRadius: 1,
+                        offset: Offset(0, -1),
+                      ),
                   ],
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(30),
                   child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+                    filter: ImageFilter.blur(sigmaX: 32, sigmaY: 32),
                     child: Container(
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
@@ -138,14 +145,20 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
                                     gradient: p.dockPillGradient,
                                     borderRadius: BorderRadius.circular(25),
                                     border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.28),
+                                      color: p.isEmerald
+                                          ? const Color(0x6616A34A)
+                                          : (p.isLight
+                                              ? const Color(0x22111113)
+                                              : const Color(0x47FFFFFF)),
                                       width: 1.0,
                                     ),
-                                    boxShadow: const [
+                                    boxShadow: [
                                       BoxShadow(
-                                        color: Color(0x29000000),
-                                        blurRadius: 12,
-                                        offset: Offset(0, 4),
+                                        color: Color(
+                                          p.isLight ? 0x21000000 : 0x29000000,
+                                        ),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 3),
                                       ),
                                     ],
                                   ),

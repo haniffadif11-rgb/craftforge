@@ -64,7 +64,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'CRAFTFORGE',
+                'MODRA',
                 style: TextStyle(
                   color: p.fg3,
                   fontSize: 11,

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'core/constants.dart';
 import 'providers/app_state.dart';
+import 'screens/boot_splash_screen.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'screens/welcome_screen.dart';
@@ -22,10 +23,17 @@ Future<void> main() async {
   runApp(CraftForgeApp(state: appState));
 }
 
-class CraftForgeApp extends StatelessWidget {
+class CraftForgeApp extends StatefulWidget {
   final AppState state;
 
   const CraftForgeApp({super.key, required this.state});
+
+  @override
+  State<CraftForgeApp> createState() => _CraftForgeAppState();
+}
+
+class _CraftForgeAppState extends State<CraftForgeApp> {
+  bool _bootSplashDone = false;
 
   /// Normalizes portrait phones whose Android "Smallest width" DPI is set high
   /// (e.g. 500dp) back to a comfortable 390dp logical width so text, icons,
@@ -64,6 +72,7 @@ class CraftForgeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
@@ -80,37 +89,54 @@ class CraftForgeApp extends StatelessWidget {
           ),
         );
 
+        final showSplash =
+            !_bootSplashDone || state.phase == AppRoutePhase.booting;
+
         return MaterialApp(
           title: AppConstants.appName,
           debugShowCheckedModeBanner: false,
           theme: palette.toThemeData(),
           builder: _normalizeHighDpiPhone,
           home: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 340),
-            child: switch (state.phase) {
-              AppRoutePhase.booting => Scaffold(
-                  key: const ValueKey('boot'),
-                  backgroundColor: palette.bg,
-                  body: Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: palette.accent,
-                    ),
-                  ),
-                ),
-              AppRoutePhase.login => LoginScreen(
-                  key: const ValueKey('login'),
-                  state: state,
-                ),
-              AppRoutePhase.welcome => WelcomeScreen(
-                  key: const ValueKey('welcome'),
-                  state: state,
-                ),
-              AppRoutePhase.home => HomeShell(
-                  key: const ValueKey('home'),
-                  state: state,
-                ),
-            },
+            duration: const Duration(milliseconds: 420),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.97, end: 1.0).animate(anim),
+                child: child,
+              ),
+            ),
+            child: showSplash
+                ? BootSplashScreen(
+                    key: const ValueKey('boot_splash'),
+                    palette: palette,
+                    onComplete: () {
+                      if (mounted) {
+                        setState(() => _bootSplashDone = true);
+                      }
+                    },
+                  )
+                : switch (state.phase) {
+                    AppRoutePhase.booting => BootSplashScreen(
+                        key: const ValueKey('boot'),
+                        palette: palette,
+                        onComplete: () {},
+                      ),
+                    AppRoutePhase.login => LoginScreen(
+                        key: const ValueKey('login'),
+                        state: state,
+                      ),
+                    AppRoutePhase.welcome => WelcomeScreen(
+                        key: const ValueKey('welcome'),
+                        state: state,
+                      ),
+                    AppRoutePhase.home => HomeShell(
+                        key: const ValueKey('home'),
+                        state: state,
+                      ),
+                  },
           ),
         );
       },

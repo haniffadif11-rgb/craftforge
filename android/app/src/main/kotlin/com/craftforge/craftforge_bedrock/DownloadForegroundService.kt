@@ -98,7 +98,7 @@ class DownloadForegroundService : Service() {
         val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val action = intent?.action ?: return START_NOT_STICKY
         val recordId = intent.getStringExtra(EXTRA_RECORD_ID) ?: return START_NOT_STICKY
-        val title = intent.getStringExtra(EXTRA_TITLE) ?: "CraftForge"
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: "Modra"
         val subtitle = intent.getStringExtra(EXTRA_SUBTITLE) ?: ""
 
         when (action) {

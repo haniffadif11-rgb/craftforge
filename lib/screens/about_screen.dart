@@ -95,8 +95,8 @@ class _AboutScreenState extends State<AboutScreen> {
           ),
           content: Text(
             isNewer
-                ? 'CraftForge v$latestClean tersedia di GitHub Releases (versi anda: v${AppConstants.appVersion}).'
-                : 'Anda sedang menggunakan versi terbaru (CraftForge v${AppConstants.appVersion}).',
+                ? 'Modra v$latestClean tersedia di GitHub Releases (versi anda: v${AppConstants.appVersion}).'
+                : 'Anda sedang menggunakan versi terbaru (Modra v${AppConstants.appVersion}).',
             style: TextStyle(color: p.fg2, fontSize: 13.5),
           ),
           actions: [
@@ -176,7 +176,7 @@ class _AboutScreenState extends State<AboutScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      'Info CraftForge',
+                      'Info Modra',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: p.fg,
@@ -516,7 +516,7 @@ class _AboutScreenState extends State<AboutScreen> {
 
                   const SizedBox(height: 18),
                   Text(
-                    'CraftForge v${AppConstants.appVersion} • Dibina dengan Antigravity & Gemini',
+                    'Modra v${AppConstants.appVersion} • Dibina dengan Antigravity & Gemini',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: p.fg3, fontSize: 11.2),
                   ),

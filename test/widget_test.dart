@@ -14,7 +14,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('CraftForge'), findsOneWidget);
+    expect(find.text('Modra'), findsOneWidget);
     expect(find.text('Teruskan dengan E-mel'), findsOneWidget);
     expect(find.text('Teruskan dengan Google'), findsOneWidget);
     expect(find.text('Teruskan dengan GitHub'), findsOneWidget);

@@ -63,12 +63,12 @@ class CfPalette {
   Color get javaBorder =>
       isLight ? const Color(0x4DD97706) : const Color(0x5CFBBF24);
 
-  // Liquid Glass dock tokens matching `--dock-*` verbatim
+  // Liquid Glass dock tokens — crisp frosted refraction in BOTH Dark OLED & Light Mode
   LinearGradient get dockGradient => isLight
       ? const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xDBFFFFFF), Color(0xCCF2F2F7)],
+          colors: [Color(0xB8FFFFFF), Color(0x9CE2E2EA)],
         )
       : const LinearGradient(
           begin: Alignment.topCenter,
@@ -76,8 +76,9 @@ class CfPalette {
           colors: [Color(0xB8242428), Color(0xD60E0E11)],
         );
 
-  Color get dockBorder =>
-      isLight ? const Color(0xF0FFFFFF) : const Color(0x38FFFFFF);
+  Color get dockBorder => isLight
+      ? const Color(0x28111113) // crisp glass edge visible over light page
+      : const Color(0x38FFFFFF);
 
   LinearGradient get dockPillGradient {
     if (isEmerald) {
@@ -85,7 +86,7 @@ class CfPalette {
           ? const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x3D16A34A), Color(0x2416A34A)],
+              colors: [Color(0x4A16A34A), Color(0x2916A34A)],
             )
           : const LinearGradient(
               begin: Alignment.topCenter,
@@ -97,7 +98,7 @@ class CfPalette {
         ? const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xF2FFFFFF), Color(0x14111113)],
+            colors: [Color(0xF0FFFFFF), Color(0xD1EAEAF2)],
           )
         : const LinearGradient(
             begin: Alignment.topCenter,

@@ -185,7 +185,7 @@ class SettingsScreen extends StatelessWidget {
                       Text(
                         user?.email.isNotEmpty == true
                             ? user!.email
-                            : 'Akaun CraftForge • ${user?.provider.label ?? ""}',
+                            : 'Akaun Modra • ${user?.provider.label ?? ""}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: p.fg3, fontSize: 12.5),

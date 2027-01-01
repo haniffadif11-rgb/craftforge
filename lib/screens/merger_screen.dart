@@ -22,7 +22,7 @@ class MergerScreen extends StatefulWidget {
 }
 
 class _MergerScreenState extends State<MergerScreen> {
-  final _nameCtrl = TextEditingController(text: 'CraftForge_Pack');
+  final _nameCtrl = TextEditingController(text: 'Modra_Pack');
 
   @override
   void dispose() {

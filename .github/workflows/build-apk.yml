@@ -85,26 +85,26 @@ jobs:
 
       - name: Package APK and SHA-256 checksum
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk CraftForge-release.apk
-          sha256sum CraftForge-release.apk > CraftForge-release.apk.sha256
-          ls -lh CraftForge-release.apk CraftForge-release.apk.sha256
+          cp build/app/outputs/flutter-apk/app-release.apk Modra-release.apk
+          sha256sum Modra-release.apk > Modra-release.apk.sha256
+          ls -lh Modra-release.apk Modra-release.apk.sha256
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CraftForge-release-apk
+          name: Modra-release-apk
           path: |
-            CraftForge-release.apk
-            CraftForge-release.apk.sha256
+            Modra-release.apk
+            Modra-release.apk.sha256
           retention-days: 30
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: CraftForge ${{ github.ref_name }} — Keluaran Rasmi
+          name: Modra ${{ github.ref_name }} — Keluaran Rasmi
           body_path: RELEASE_NOTES.md
           files: |
-            CraftForge-release.apk
-            CraftForge-release.apk.sha256
+            Modra-release.apk
+            Modra-release.apk.sha256
           generate_release_notes: false

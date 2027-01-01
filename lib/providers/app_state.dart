@@ -549,7 +549,7 @@ class AppState extends ChangeNotifier {
         id: 'merged_${DateTime.now().millisecondsSinceEpoch}',
         modId: 0,
         fileId: 0,
-        name: outputName.trim().isEmpty ? 'CraftForge Merged' : outputName.trim(),
+        name: outputName.trim().isEmpty ? 'Modra Merged' : outputName.trim(),
         fileName: report.outputName,
         localPath: report.outputPath,
         edition: report.edition,
