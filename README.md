@@ -6,7 +6,7 @@
 
 **Hab sehenti untuk mencari, memuat turun, dan menggabungkan addon Minecraft Bedrock serta mod Java kegemaran anda.**
 
-[![Versi](https://img.shields.io/badge/versi-1.0.0-16A34A?style=flat-square)](https://github.com/haniffadif11-rgb/craftforge/releases)
+[![Versi](https://img.shields.io/badge/versi-1.0.1-16A34A?style=flat-square)](https://github.com/haniffadif11-rgb/craftforge/releases)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50.0-02569B?style=flat-square&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.14.0-0175C2?style=flat-square&logo=dart&logoColor=white)](https://dart.dev)
 [![Platform](https://img.shields.io/badge/Platform-Android%20APK-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/haniffadif11-rgb/craftforge/releases)
