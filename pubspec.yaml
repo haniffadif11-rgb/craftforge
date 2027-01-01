@@ -1,7 +1,7 @@
 name: craftforge_bedrock
 description: "CraftForge — Pengurus & Penggabung Addon Minecraft Bedrock & Java Edition dengan CurseForge API, Firebase, dan OAuth2."
 publish_to: 'none'
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: ^3.14.0

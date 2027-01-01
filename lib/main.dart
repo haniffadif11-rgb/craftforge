@@ -27,6 +27,41 @@ class CraftForgeApp extends StatelessWidget {
 
   const CraftForgeApp({super.key, required this.state});
 
+  /// Normalizes portrait phones whose Android "Smallest width" DPI is set high
+  /// (e.g. 500dp) back to a comfortable 390dp logical width so text, icons,
+  /// cards, and the Liquid Glass dock stay normal-sized.
+  Widget _normalizeHighDpiPhone(BuildContext context, Widget? child) {
+    if (child == null) return const SizedBox.shrink();
+    final mq = MediaQuery.of(context);
+    final realW = mq.size.width;
+    final realH = mq.size.height;
+    final isHighDpiPortraitPhone =
+        realH > 0 && realW > 420 && (realW / realH) < 0.72;
+    if (!isHighDpiPortraitPhone) return child;
+
+    const targetWidth = 390.0;
+    final factor = (realW / targetWidth).clamp(1.0, 1.4);
+    final scaledMq = mq.copyWith(
+      size: Size(realW / factor, realH / factor),
+      padding: mq.padding / factor,
+      viewPadding: mq.viewPadding / factor,
+      viewInsets: mq.viewInsets / factor,
+      devicePixelRatio: mq.devicePixelRatio * factor,
+    );
+
+    return FittedBox(
+      fit: BoxFit.fill,
+      child: SizedBox(
+        width: scaledMq.size.width,
+        height: scaledMq.size.height,
+        child: MediaQuery(
+          data: scaledMq,
+          child: child,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -49,6 +84,7 @@ class CraftForgeApp extends StatelessWidget {
           title: AppConstants.appName,
           debugShowCheckedModeBanner: false,
           theme: palette.toThemeData(),
+          builder: _normalizeHighDpiPhone,
           home: AnimatedSwitcher(
             duration: const Duration(milliseconds: 340),
             child: switch (state.phase) {

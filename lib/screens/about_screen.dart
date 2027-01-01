@@ -1,13 +1,21 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
+import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../providers/app_state.dart';
 import '../widgets/ios_settings_widgets.dart';
+import 'bug_report_screen.dart';
 
-/// AboutScreen matching `craftforge_try.html` (silent looping video, dev photo, transparent social icons without IG).
+/// Flagship `Info CraftForge` screen modeled directly on the user's reference
+/// screenshot (`Screenshot_20270101_180652.jpg`), preserving:
+/// - Silent non-stop looping `assets/video/intro.mp4`
+/// - Overlapping circular `dev_profile.jpg` avatar
+/// - Real social buttons (NO Instagram; pure transparent TikTok glyph)
+/// - Live GitHub Release update checker & Bug Report shortcut
 class AboutScreen extends StatefulWidget {
   final AppState state;
 
@@ -20,6 +28,7 @@ class AboutScreen extends StatefulWidget {
 class _AboutScreenState extends State<AboutScreen> {
   VideoPlayerController? _videoCtrl;
   bool _videoReady = false;
+  bool _checkingUpdate = false;
 
   @override
   void initState() {
@@ -54,6 +63,85 @@ class _AboutScreenState extends State<AboutScreen> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  Future<void> _checkForUpdates() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    final p = widget.state.palette;
+
+    try {
+      final res = await Dio().get<Map<String, dynamic>>(
+        'https://api.github.com/repos/haniffadif11-rgb/craftforge/releases/latest',
+        options: Options(headers: const {'Accept': 'application/vnd.github+json'}),
+      );
+      final tag = (res.data?['tag_name'] as String?) ?? '';
+      final url = (res.data?['html_url'] as String?) ??
+          'https://github.com/haniffadif11-rgb/craftforge/releases';
+      final latestClean = tag.replaceFirst(RegExp(r'^v'), '').trim();
+      final isNewer =
+          latestClean.isNotEmpty && _compareVersions(latestClean, AppConstants.appVersion) > 0;
+
+      if (!mounted) return;
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: p.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: p.lineStrong),
+          ),
+          title: Text(
+            isNewer ? 'Versi Baharu Tersedia!' : 'Sudah Terkini',
+            style: TextStyle(color: p.fg, fontWeight: FontWeight.w800),
+          ),
+          content: Text(
+            isNewer
+                ? 'CraftForge v$latestClean tersedia di GitHub Releases (versi anda: v${AppConstants.appVersion}).'
+                : 'Anda sedang menggunakan versi terbaru (CraftForge v${AppConstants.appVersion}).',
+            style: TextStyle(color: p.fg2, fontSize: 13.5),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text('Tutup', style: TextStyle(color: p.fg2)),
+            ),
+            if (isNewer)
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: p.accent,
+                  foregroundColor: p.onAccent,
+                ),
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  _openUrl(url);
+                },
+                child: const Text('Muat Turun'),
+              ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal menyemak kemas kini. Sila semak internet anda.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
+  }
+
+  int _compareVersions(String a, String b) {
+    final pa = a.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final pb = b.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    for (var i = 0; i < 3; i++) {
+      final va = i < pa.length ? pa[i] : 0;
+      final vb = i < pb.length ? pb[i] : 0;
+      if (va != vb) return va.compareTo(vb);
+    }
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = widget.state.palette;
@@ -63,93 +151,195 @@ class _AboutScreenState extends State<AboutScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Exact HTML header: `‹ Tetapan` | `Info Aplikasi`
+            // Top bar with circular back button + centered title
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
               child: Row(
                 children: [
                   GestureDetector(
                     onTap: () => Navigator.of(context).pop(),
-                    child: Text(
-                      '‹ Tetapan',
-                      style: TextStyle(
-                        color: p.accent,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: p.card,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: p.line),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.chevron_left_rounded,
+                        color: p.fg,
+                        size: 22,
                       ),
                     ),
                   ),
-                  const Spacer(),
-                  Text(
-                    'Info Aplikasi',
-                    style: TextStyle(
-                      color: p.fg,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: Text(
+                      'Info CraftForge',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: p.fg,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  const SizedBox(width: 68),
+                  const SizedBox(width: 36),
                 ],
               ),
             ),
             Expanded(
               child: ListView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 32),
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
                 children: [
-                  // Silent non-stop looping intro video
+                  // 1. App Identity Card
                   Container(
-                    margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-                    height: 186,
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: p.lineStrong),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: (_videoReady && _videoCtrl != null)
-                        ? FittedBox(
-                            fit: BoxFit.cover,
-                            child: SizedBox(
-                              width: _videoCtrl!.value.size.width,
-                              height: _videoCtrl!.value.size.height,
-                              child: VideoPlayer(_videoCtrl!),
-                            ),
-                          )
-                        : const Center(
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white70,
-                            ),
-                          ),
-                  ),
-                  // Developer Profile Card
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: p.card,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: p.line),
                     ),
                     child: Row(
                       children: [
                         Container(
-                          width: 58,
-                          height: 58,
+                          width: 48,
+                          height: 48,
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: p.lineStrong, width: 1.2),
+                            color: Colors.black,
+                            borderRadius: BorderRadius.circular(13),
+                            border: Border.all(color: p.lineStrong),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: Image.asset(
-                            AppConstants.devProfileAsset,
+                            AppConstants.appIconAsset,
                             fit: BoxFit.cover,
                           ),
                         ),
                         const SizedBox(width: 14),
-                        Expanded(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppConstants.appName,
+                              style: TextStyle(
+                                color: p.fg,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              '${AppConstants.appVersion} • android',
+                              style: TextStyle(
+                                color: p.fg3,
+                                fontSize: 12.2,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // 2. Unified Hero Video + Overlapping Profile Avatar + Social Circles Card
+                  Container(
+                    decoration: BoxDecoration(
+                      color: p.card,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: p.line),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Video + Overlapping avatar stack
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            SizedBox(
+                              height: 198,
+                              width: double.infinity,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Container(color: Colors.black),
+                                  if (_videoReady && _videoCtrl != null)
+                                    FittedBox(
+                                      fit: BoxFit.cover,
+                                      child: SizedBox(
+                                        width: _videoCtrl!.value.size.width,
+                                        height: _videoCtrl!.value.size.height,
+                                        child: VideoPlayer(_videoCtrl!),
+                                      ),
+                                    )
+                                  else
+                                    const Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white60,
+                                      ),
+                                    ),
+                                  // Smooth fade into card surface at bottom
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    height: 68,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            p.card.withValues(alpha: 0.0),
+                                            p.card,
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Positioned(
+                              left: 16,
+                              bottom: -24,
+                              child: Container(
+                                width: 66,
+                                height: 66,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: p.card,
+                                  border: Border.all(color: p.card, width: 3.5),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x40000000),
+                                      blurRadius: 12,
+                                      offset: Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: ClipOval(
+                                  child: Image.asset(
+                                    AppConstants.devProfileAsset,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 32),
+                        // Creator name & subtitle
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -157,14 +347,86 @@ class _AboutScreenState extends State<AboutScreen> {
                                 AppConstants.developerName,
                                 style: TextStyle(
                                   color: p.fg,
-                                  fontSize: 17,
+                                  fontSize: 18.5,
                                   fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Pembangun ${AppConstants.appName} • ${AppConstants.developerLocation}',
-                                style: TextStyle(color: p.fg2, fontSize: 12),
+                                'Pembuat ${AppConstants.appName} • ${AppConstants.developerLocation}',
+                                style: TextStyle(
+                                  color: p.fg2,
+                                  fontSize: 12.2,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        // 4 circular social buttons (Telegram, TikTok pure glyph, GitHub, Discord — NO IG!)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _SocialCircle(
+                                label: 'Telegram',
+                                palette: p,
+                                icon: Image.asset(
+                                  AppConstants.telegramIconAsset,
+                                  width: 22,
+                                  height: 22,
+                                  fit: BoxFit.contain,
+                                ),
+                                onTap: () => _openUrl(AppConstants.telegramUrl),
+                              ),
+                              _SocialCircle(
+                                label: 'TikTok',
+                                palette: p,
+                                icon: Image.asset(
+                                  AppConstants.tiktokBlackAsset,
+                                  width: 22,
+                                  height: 22,
+                                  fit: BoxFit.contain,
+                                ),
+                                onTap: () => _openUrl(AppConstants.tiktokUrl),
+                              ),
+                              _SocialCircle(
+                                label: 'GitHub',
+                                palette: p,
+                                icon: Image.asset(
+                                  AppConstants.githubIconAsset,
+                                  width: 22,
+                                  height: 22,
+                                  fit: BoxFit.contain,
+                                ),
+                                onTap: () => _openUrl(AppConstants.githubUrl),
+                              ),
+                              _SocialCircle(
+                                label: 'Discord',
+                                palette: p,
+                                icon: Image.asset(
+                                  AppConstants.discordIconAsset,
+                                  width: 22,
+                                  height: 22,
+                                  fit: BoxFit.contain,
+                                ),
+                                onTap: () {
+                                  Clipboard.setData(
+                                    const ClipboardData(
+                                      text: AppConstants.discordUsername,
+                                    ),
+                                  );
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Nama pengguna Discord "anipp7" disalin!',
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                             ],
                           ),
@@ -173,110 +435,149 @@ class _AboutScreenState extends State<AboutScreen> {
                     ),
                   ),
 
-                  // Media Sosial — transparent icons matching HTML (NO IG, pure transparent TikTok glyph!)
-                  IosSectionHeader(title: 'Media Sosial', palette: p),
+                  // 3. PEMBARUAN section (matching Auvalys screenshot!)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+                    child: Text(
+                      'Pembaruan',
+                      style: TextStyle(
+                        color: p.fg2,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                   IosInsetGroup(
                     palette: p,
                     children: [
                       IosSettingRow(
                         palette: p,
-                        leading: SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: Image.asset(
-                            AppConstants.telegramIconAsset,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                        title: 'Telegram',
-                        subtitle: AppConstants.telegramHandle,
-                        showChevron: true,
-                        onTap: () => _openUrl(AppConstants.telegramUrl),
-                      ),
-                      IosSettingRow(
-                        palette: p,
-                        leading: SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: Image.asset(
-                            p.isLight
-                                ? AppConstants.tiktokBlackAsset
-                                : AppConstants.tiktokWhiteAsset,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                        title: 'TikTok',
-                        subtitle: AppConstants.tiktokHandle,
-                        showChevron: true,
-                        onTap: () => _openUrl(AppConstants.tiktokUrl),
-                      ),
-                      IosSettingRow(
-                        palette: p,
-                        leading: SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: p.isLight
-                              ? Image.asset(
-                                  AppConstants.githubIconAsset,
-                                  fit: BoxFit.contain,
+                        leading: IosRowIcon(
+                          bgColor: p.card2,
+                          child: _checkingUpdate
+                              ? SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: p.fg,
+                                  ),
                                 )
-                              : ColorFiltered(
-                                  colorFilter: const ColorFilter.mode(
-                                    Colors.white,
-                                    BlendMode.srcIn,
-                                  ),
-                                  child: Image.asset(
-                                    AppConstants.githubIconAsset,
-                                    fit: BoxFit.contain,
-                                  ),
+                              : Icon(
+                                  Icons.cloud_download_outlined,
+                                  color: p.fg,
+                                  size: 16,
                                 ),
                         ),
-                        title: 'GitHub',
-                        subtitle: AppConstants.githubHandle,
+                        title: 'Semak versi baharu',
+                        subtitle: 'Versi semasa v${AppConstants.appVersion}',
                         showChevron: true,
-                        onTap: () => _openUrl(AppConstants.githubUrl),
-                      ),
-                      IosSettingRow(
-                        palette: p,
-                        leading: SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: Image.asset(
-                            AppConstants.discordIconAsset,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                        title: 'Discord',
-                        subtitle: AppConstants.discordUsername,
-                        showChevron: true,
-                        onTap: () {
-                          Clipboard.setData(
-                            const ClipboardData(
-                              text: AppConstants.discordUsername,
-                            ),
-                          );
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Nama pengguna Discord "anipp7" disalin!',
-                              ),
-                            ),
-                          );
-                        },
+                        onTap: _checkForUpdates,
                       ),
                     ],
                   ),
+
+                  // 4. LAPORAN section (matching Auvalys screenshot!)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+                    child: Text(
+                      'Laporan',
+                      style: TextStyle(
+                        color: p.fg2,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IosInsetGroup(
+                    palette: p,
+                    children: [
+                      IosSettingRow(
+                        palette: p,
+                        leading: IosRowIcon(
+                          bgColor: p.card2,
+                          child: Icon(
+                            Icons.error_outline_rounded,
+                            color: p.fg,
+                            size: 17,
+                          ),
+                        ),
+                        title: 'Lapor masalah',
+                        subtitle: 'Hantar gambar/video bug ke admin',
+                        showChevron: true,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => BugReportScreen(state: widget.state),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
                   const SizedBox(height: 18),
                   Text(
-                    'CraftForge v${AppConstants.appVersion} • Android',
+                    'CraftForge v${AppConstants.appVersion} • Dibina dengan Antigravity & Gemini',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: p.fg3, fontSize: 11.5),
+                    style: TextStyle(color: p.fg3, fontSize: 11.2),
                   ),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SocialCircle extends StatelessWidget {
+  final String label;
+  final Widget icon;
+  final CfPalette palette;
+  final VoidCallback onTap;
+
+  const _SocialCircle({
+    required this.label,
+    required this.icon,
+    required this.palette,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: palette.line),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x26000000),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            alignment: Alignment.center,
+            child: icon,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: palette.fg2,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }

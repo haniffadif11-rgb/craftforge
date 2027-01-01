@@ -1,13 +1,13 @@
-# CraftForge v1.0.1
+# CraftForge v1.0.2
 
 [![Built with Antigravity](https://img.shields.io/badge/Built%20with-Antigravity-111113?style=flat-square&logo=google&logoColor=white)](https://deepmind.google)
 [![Co-authored with Gemini](https://img.shields.io/badge/Co--authored%20with-Gemini-4285F4?style=flat-square&logo=googlegemini&logoColor=white)](https://deepmind.google/models/gemini/)
 
-Kemas kini besar **CraftForge v1.0.1** — membetulkan **Google Sign-In**, menyelaraskan reka bentuk *pixel-demi-pixel* dengan prototaip `craftforge_try.html`, serta menambah **muat turun latar belakang (*background*) dengan notifikasi progres gaya Chrome!**
+Kemas kini pembaikan kritikal **CraftForge v1.0.2** — membetulkan pepijat **muat turun & import**, menambah **label loader Java sebenar** (`Forge`, `Fabric`, `NeoForge`, `Quilt`), **reka bentuk baharu `Info CraftForge`**, serta **penormalan skrin DPI `500dp`**!
 
 | Maklumat | Butiran |
 | :--- | :--- |
-| **Versi** | `v1.0.1` (build `+2`) |
+| **Versi** | `v1.0.2` (build `+3`) |
 | **Tarikh Keluaran** | 1 Januari 2027 |
 | **Platform** | Android APK (`minSdk 23` / Android 6.0 ke atas) |
 | **Pembangun** | **</>Anipp</>** ([@haniffadif11-rgb](https://github.com/haniffadif11-rgb), Malaysia) |
@@ -15,30 +15,20 @@ Kemas kini besar **CraftForge v1.0.1** — membetulkan **Google Sign-In**, menye
 
 ---
 
-## 🔥 Apa Yang Baharu dalam `v1.0.1`?
-- **✅ Google Sign-In Kini Berfungsi Penuh** — APK ditandatangani dengan *release keystore* kekal dan cap jari **SHA-1 / SHA-256** telah didaftarkan di Firebase (`google-services.json` dikemas kini dengan Android OAuth client).
-- **⬇️ Muat Turun Latar Belakang + Notifikasi Progres Gaya Chrome** — Android *Foreground Service* (`dataSync`) dengan *WakeLock* supaya muat turun addon/mod terus berjalan walaupun aplikasi diminimalkan:
-  - Bar progres senyap (`%`, `MB / MB`, kelajuan `MB/s`) di panel notifikasi Android
-  - Butang **`Batal`** terus di dalam notifikasi
-  - Notifikasi selesai — tekan untuk terus membuka tab **Muat Turun**
-- **🎨 Diselaraskan Tepat Dengan `craftforge_try.html`** — token warna, lencana `rounded-6`, bar navigasi **Liquid Glass**, *gliding category pill*, *seg-slide* `Semua | Bedrock | Java`, banner poster `112px`, kotak progres `.dl-prog`, *Merge Chamber* berbilang tahap, **Tetapan** gaya iPhone dengan kad profil statik & tanda `✓`, serta butang OAuth putih pada Mod Cerah.
-- **📂 Pembaikan Import & Lapor Bug** — fail `.mcaddon`, `.mcpack`, dan `.mcworld` kini sentiasa boleh dipilih pada pengurus fail Android (`FileType.any` + semakan sambungan), dan lampiran gambar/video **Lapor Bug** guna `FileType.media` dengan kotak *dropzone* putus-putus sebenar.
-
-## 💻 Bahasa Pemograman & Teknologi
-- **Dart `3.14.0`** & **Flutter `3.50.0`** — UI utama, animasi, state management, & `Isolate` merger
-- **Kotlin** & **Gradle (KTS)** — `DownloadForegroundService`, *MethodChannel*, *deep link* OAuth, & tandatangan APK
-- **Firebase Auth** & **Cloud Firestore** (`craftforge-db`) — pengesahan Google, keutamaan, sejarah gabungan, & laporan bug
-- **CurseForge REST API v1** & **Dio** — carian & muat turun penstriman
-- **GitHub Actions (YAML)** — analisis kod, ujian automatik (`9/9` lulus), & binaan/penerbitan APK automatik
+## 🛠️ Apa Yang Diperbaiki & Baharu dalam `v1.0.2`?
+- **✅ Baiki Muat Turun & Import (`Unsupported operation: Cannot add to an unmodifiable list`)** — `DownloadService.loadHistory()` sebelum ini memulangkan `const []` (senarai tidak boleh diubah), menyebabkan butang **`Muat Turun`** dan **`Import`** gagal secara senyap apabila senarai sejarah kosong. Kini sudah dibaiki sepenuhnya bersama maklum balas ralat yang jelas.
+- **🏷️ Label Loader Java Sebenar (`Forge`, `Fabric`, `NeoForge`, `Quilt`, dll.)** — kini membaca terus `latestFilesIndexes[].modLoader` daripada CurseForge API v1 dan memaparkannya dengan kemas pada kad **Teroka** dan halaman **Butiran**.
+- **📱 Penormalan Lebar Skrin (`500dp` / High DPI)** — pengguna yang menetapkan *Smallest width* tinggi seperti **`500dp`** kini tetap mendapat saiz teks, butang, kad, dan bar navigasi **Liquid Glass** yang normal seperti telefon `390dp`.
+- **✨ Reka Bentuk Baharu `Info CraftForge`** — kad identiti aplikasi, kad gabungan video gelung senyap + foto profil bertindih + 4 butang bulatan media sosial (Telegram, TikTok lutsinar, GitHub, Discord — tanpa IG), semakan **versi baharu** terus daripada GitHub Releases, dan pintasan **Lapor masalah**.
+- **🧼 Kemasan UI** — *SnackBar* kini terapung bersih di atas bar navigasi **Liquid Glass**, dan mesej ralat log masuk GitHub/Discord/E-mel lebih kemas tanpa memaparkan nama pemboleh ubah dalaman.
 
 ## 📲 Cara Pasang
 1. Muat turun **`CraftForge-release.apk`** di bahagian **Assets** di bawah.
-2. Buka fail APK pada telefon Android anda (jika ada versi `v1.0.0`, nyahpasang dahulu kerana `v1.0.1` menggunakan *release keystore* kekal yang baharu!).
-3. Semak integriti fail menggunakan `CraftForge-release.apk.sha256` (pilihan).
+2. Anda boleh terus *update* di atas `v1.0.1` (keystore kekal sama — data & login tidak hilang!).
 
 ## 🤝 Penyumbang (Contributors)
 - **</>Anipp</>** — Pencipta, UI/UX, & Pembangun Utama
 - **Gemini** (Google DeepMind) & **Google Antigravity** — Kejuruteraan Perisian AI, Pengujian & Dokumentasi
 
 ---
-*Nota: CraftForge ialah projek bebas dan tidak bersekutu secara rasmi dengan Mojang Studios, Microsoft, atau Overwolf/CurseForge.*
+*Nota: Google Sign-In telah berfungsi penuh. Log masuk GitHub, Discord, dan E-mel OTP memerlukan Client ID / pelayan OTP rasmi untuk diaktifkan.*

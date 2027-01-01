@@ -65,6 +65,7 @@ class AddonItem {
   final AddonFile? latestFile;
   final String? webUrl;
   final DateTime? dateModified;
+  final List<String> modLoaders;
 
   const AddonItem({
     required this.id,
@@ -80,7 +81,18 @@ class AddonItem {
     this.latestFile,
     this.webUrl,
     this.dateModified,
+    this.modLoaders = const [],
   });
+
+  static String? _loaderNameFromId(int id) => switch (id) {
+        1 => 'Forge',
+        2 => 'Cauldron',
+        3 => 'LiteLoader',
+        4 => 'Fabric',
+        5 => 'Quilt',
+        6 => 'NeoForge',
+        _ => null,
+      };
 
   factory AddonItem.fromJson(
     Map<String, dynamic> json,
@@ -113,6 +125,32 @@ class AddonItem {
         ? AddonFile.fromJson(latestFiles.first as Map<String, dynamic>, modId)
         : null;
 
+    // Extract official CurseForge Java modLoaders from latestFilesIndexes & file gameVersions
+    final detectedLoaders = <String>{};
+    if (edition == MinecraftEdition.java) {
+      final indexes = (json['latestFilesIndexes'] as List<dynamic>? ?? []);
+      for (final idx in indexes) {
+        if (idx is Map<String, dynamic>) {
+          final ml = idx['modLoader'];
+          if (ml is num) {
+            final name = _loaderNameFromId(ml.toInt());
+            if (name != null) detectedLoaders.add(name);
+          }
+        }
+      }
+      if (latest != null) {
+        for (final v in latest.gameVersions) {
+          final lower = v.toLowerCase();
+          if (lower.contains('neoforge')) detectedLoaders.add('NeoForge');
+          if (lower.contains('fabric')) detectedLoaders.add('Fabric');
+          if (lower.contains('quilt')) detectedLoaders.add('Quilt');
+          if (lower.contains('forge') && !lower.contains('neoforge')) {
+            detectedLoaders.add('Forge');
+          }
+        }
+      }
+    }
+
     final links = json['links'] as Map<String, dynamic>?;
 
     return AddonItem(
@@ -129,6 +167,7 @@ class AddonItem {
       latestFile: latest,
       webUrl: links?['websiteUrl'] as String?,
       dateModified: DateTime.tryParse((json['dateModified'] as String?) ?? ''),
+      modLoaders: detectedLoaders.toList(),
     );
   }
 
@@ -142,7 +181,13 @@ class AddonItem {
     return downloadCount.toString();
   }
 
+  List<String> get displayLoaders {
+    if (modLoaders.isNotEmpty) return modLoaders;
+    return [typeBadge];
+  }
+
   String get typeBadge {
+    if (modLoaders.isNotEmpty) return modLoaders.first;
     if (latestFile != null) {
       for (final v in latestFile!.gameVersions) {
         final lower = v.toLowerCase();

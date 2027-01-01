@@ -96,7 +96,7 @@ class CurseForgeService {
   }) async {
     final classId = _classIdFor(edition, category);
     if (category != AddonCategory.all && classId == null) {
-      return const [];
+      return <AddonItem>[];
     }
 
     final params = <String, dynamic>{

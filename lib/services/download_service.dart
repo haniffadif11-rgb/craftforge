@@ -63,9 +63,9 @@ class DownloadService {
   Future<List<DownloadRecord>> loadHistory() async {
     try {
       final f = await _indexFile();
-      if (!await f.exists()) return const [];
+      if (!await f.exists()) return <DownloadRecord>[];
       final raw = jsonDecode(await f.readAsString());
-      if (raw is! List) return const [];
+      if (raw is! List) return <DownloadRecord>[];
       final records = <DownloadRecord>[];
       for (final item in raw) {
         if (item is Map<String, dynamic>) {
@@ -79,7 +79,7 @@ class DownloadService {
       }
       return records;
     } catch (_) {
-      return const [];
+      return <DownloadRecord>[];
     }
   }
 

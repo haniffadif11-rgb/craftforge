@@ -165,7 +165,7 @@ class AuthService {
   Future<DeviceCodeSession> startGithubDeviceFlow() async {
     if (!EnvConfig.hasGithubOAuth) {
       throw const AuthException(
-        'Log masuk GitHub memerlukan GITHUB_OAUTH_CLIENT_ID pada binaan APK.',
+        'Log masuk GitHub belum diaktifkan lagi. Sila guna Google buat sementara waktu.',
       );
     }
     try {
@@ -260,7 +260,7 @@ class AuthService {
   Future<UserProfile> signInWithDiscord() async {
     if (!EnvConfig.hasDiscordOAuth) {
       throw const AuthException(
-        'Log masuk Discord memerlukan DISCORD_OAUTH_CLIENT_ID pada binaan APK.',
+        'Log masuk Discord belum diaktifkan lagi. Sila guna Google buat sementara waktu.',
       );
     }
 
@@ -371,7 +371,7 @@ class AuthService {
     }
     if (!EnvConfig.hasOtpBackend) {
       throw const AuthException(
-        'Pelayan OTP Gmail belum disambungkan (OTP_API_BASE_URL). Sila guna Log Masuk Google buat sementara waktu.',
+        'Log masuk E-mel (OTP) belum diaktifkan lagi. Sila guna Google buat sementara waktu.',
       );
     }
     try {

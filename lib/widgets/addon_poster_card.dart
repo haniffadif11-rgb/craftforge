@@ -81,9 +81,11 @@ class AddonPosterCard extends StatelessWidget {
                           palette: p,
                           onOverlay: true,
                         ),
-                        OverlayMetaPill(
-                          text: '${item.typeBadge} • ${item.versionBadge}',
-                          isLight: p.isLight,
+                        Flexible(
+                          child: OverlayMetaPill(
+                            text: '${item.displayLoaders.take(2).join(' / ')}${item.displayLoaders.length > 2 ? '+' : ''} • ${item.versionBadge}',
+                            isLight: p.isLight,
+                          ),
                         ),
                       ],
                     ),

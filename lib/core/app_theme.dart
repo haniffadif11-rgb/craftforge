@@ -141,6 +141,7 @@ class CfPalette {
         backgroundColor: card,
         contentTextStyle: TextStyle(color: fg, fontWeight: FontWeight.w600),
         behavior: SnackBarBehavior.floating,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 86),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(color: lineStrong),

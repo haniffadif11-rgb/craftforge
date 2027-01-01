@@ -249,7 +249,8 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                     text: 'MC ${activeFile?.primaryVersion ?? item.versionBadge}',
                                     palette: p,
                                   ),
-                                  InfoTag(text: item.typeBadge, palette: p),
+                                  for (final loader in item.displayLoaders)
+                                    InfoTag(text: loader, palette: p),
                                   InfoTag(
                                     text: item.formattedDownloads,
                                     palette: p,
@@ -597,7 +598,26 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                   ),
                   onPressed: isDone
                       ? () => s.shareDownload(rec)
-                      : () => s.startDownload(item, activeFile),
+                      : () async {
+                          try {
+                            final res = await s.startDownload(item, activeFile);
+                            if (context.mounted &&
+                                res.status == DownloadStatus.failed &&
+                                res.errorMessage != null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(res.errorMessage!)),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Muat turun gagal: $e'),
+                                ),
+                              );
+                            }
+                          }
+                        },
                   child: Text(
                     isDone
                         ? (item.edition == MinecraftEdition.java

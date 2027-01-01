@@ -121,7 +121,7 @@ class AppState extends ChangeNotifier {
       _accentStyle = AppAccentStyle.emerald;
     }
 
-    _downloads = await downloadService.loadHistory();
+    _downloads = List<DownloadRecord>.from(await downloadService.loadHistory());
     _storageBytes = await downloadService.calculateStorageBytes();
 
     DownloadNotificationService.registerHandlers(
@@ -384,19 +384,27 @@ class AppState extends ChangeNotifier {
 
   Future<DownloadRecord> startDownload(AddonItem addon, AddonFile file) async {
     final recordId = '${addon.id}_${file.id}';
-    _downloads.removeWhere((d) => d.id == recordId);
+    final existingIdx = _downloads.indexWhere((d) => d.id == recordId);
+    if (existingIdx >= 0 &&
+        _downloads[existingIdx].status == DownloadStatus.downloading) {
+      return _downloads[existingIdx];
+    }
+    _downloads = List<DownloadRecord>.from(_downloads)
+      ..removeWhere((d) => d.id == recordId);
 
     final finalRecord = await downloadService.downloadAddonFile(
       addon: addon,
       file: file,
       recordId: recordId,
       onProgress: (updated) {
-        final idx = _downloads.indexWhere((d) => d.id == recordId);
+        final list = List<DownloadRecord>.from(_downloads);
+        final idx = list.indexWhere((d) => d.id == recordId);
         if (idx >= 0) {
-          _downloads[idx] = updated;
+          list[idx] = updated;
         } else {
-          _downloads.insert(0, updated);
+          list.insert(0, updated);
         }
+        _downloads = list;
         notifyListeners();
       },
     );
@@ -414,7 +422,7 @@ class AppState extends ChangeNotifier {
   Future<DownloadRecord?> importLocalFile() async {
     final rec = await downloadService.importLocalFile();
     if (rec != null) {
-      _downloads.insert(0, rec);
+      _downloads = List<DownloadRecord>.from(_downloads)..insert(0, rec);
       await downloadService.saveHistory(_downloads);
       _storageBytes = await downloadService.calculateStorageBytes();
       notifyListeners();
@@ -430,7 +438,8 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> deleteDownload(DownloadRecord record) async {
-    _downloads.removeWhere((d) => d.id == record.id);
+    _downloads = List<DownloadRecord>.from(_downloads)
+      ..removeWhere((d) => d.id == record.id);
     _selectedMergeIds.remove(record.id);
     await downloadService.deleteLocalFile(record.localPath);
     await downloadService.saveHistory(_downloads);
@@ -445,7 +454,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> clearAllLocalFiles() async {
     await downloadService.clearAllLocalFiles();
-    _downloads.clear();
+    _downloads = <DownloadRecord>[];
     _selectedMergeIds.clear();
     _lastMergeReport = null;
     await downloadService.saveHistory(_downloads);
