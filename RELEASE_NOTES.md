@@ -1,5 +1,8 @@
 # CraftForge v1.0.0
 
+[![Built with Antigravity](https://img.shields.io/badge/Built%20with-Antigravity-111113?style=flat-square&logo=google&logoColor=white)](https://deepmind.google)
+[![Co-authored with Gemini](https://img.shields.io/badge/Co--authored%20with-Gemini-4285F4?style=flat-square&logo=googlegemini&logoColor=white)](https://deepmind.google/models/gemini/)
+
 Keluaran rasmi pertama **CraftForge** — aplikasi mudah alih **Android** untuk mencari, memuat turun, dan menggabungkan addon **Minecraft Bedrock Edition** serta mod/pek **Java Edition** terus daripada **CurseForge API v1**.
 
 | Maklumat | Butiran |

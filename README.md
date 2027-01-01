@@ -10,6 +10,8 @@
 [![Flutter](https://img.shields.io/badge/Flutter-3.50.0-02569B?style=flat-square&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.14.0-0175C2?style=flat-square&logo=dart&logoColor=white)](https://dart.dev)
 [![Platform](https://img.shields.io/badge/Platform-Android%20APK-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/haniffadif11-rgb/craftforge/releases)
+[![Built with Antigravity](https://img.shields.io/badge/Built%20with-Antigravity-111113?style=flat-square&logo=google&logoColor=white)](https://deepmind.google)
+[![Co-authored with Gemini](https://img.shields.io/badge/Co--authored%20with-Gemini-4285F4?style=flat-square&logo=googlegemini&logoColor=white)](https://deepmind.google/models/gemini/)
 [![Build APK](https://github.com/haniffadif11-rgb/craftforge/actions/workflows/build-apk.yml/badge.svg)](https://github.com/haniffadif11-rgb/craftforge/actions/workflows/build-apk.yml)
 
 [Muat Turun APK (v1.0.0)](https://github.com/haniffadif11-rgb/craftforge/releases/tag/v1.0.0) • [Ciri Utama](#-ciri-utama) • [Teknologi](#-bahasa-pemograman--teknologi) • [Pembangun](#-pembangun--penyumbang)
@@ -112,7 +114,7 @@ flutter build apk --release --dart-define=CURSEFORGE_API_KEY="<KEY_ANDA>"
   - Telegram: [@Anipgantengbgt](https://t.me/Anipgantengbgt)
   - TikTok: [@anipp_nip](https://www.tiktok.com/@anipp_nip)
   - Discord: `anipp7`
-- **Gemini** (Google DeepMind) — Penyumbang Kejuruteraan Perisian AI, Seni Bina Kod, Pengujian & Dokumentasi
+- **Gemini** (Google DeepMind) & **Google Antigravity** — Penyumbang Kejuruteraan Perisian AI, Seni Bina Kod, Pengujian & Dokumentasi
 
 ---
 
