@@ -76,7 +76,11 @@ class AddonPosterCard extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        EditionBadge(edition: item.edition, palette: p),
+                        EditionBadge(
+                          edition: item.edition,
+                          palette: p,
+                          onOverlay: true,
+                        ),
                         OverlayMetaPill(
                           text: '${item.typeBadge} • ${item.versionBadge}',
                           isLight: p.isLight,

@@ -5,8 +5,12 @@ import '../core/app_theme.dart';
 import '../models/addon_models.dart';
 import '../models/app_models.dart';
 import '../providers/app_state.dart';
-import '../widgets/edition_badge.dart';
+import '../widgets/ios_settings_widgets.dart';
 
+/// DownloadsScreen matching `craftforge_try.html` verbatim:
+/// - `Muat Turun` + soft-accent `Import` pill
+/// - `Selesai | Aktif` `.seg-2` control
+/// - Clean iOS grouped inset card list (tap row for Buka/Kongsi, +Gabung, Padam)
 class DownloadsScreen extends StatefulWidget {
   final AppState state;
 
@@ -18,6 +22,141 @@ class DownloadsScreen extends StatefulWidget {
 
 class _DownloadsScreenState extends State<DownloadsScreen> {
   bool _showActiveOnly = false;
+
+  void _openRecordSheet(BuildContext context, DownloadRecord rec) {
+    final s = widget.state;
+    final p = s.palette;
+    final inMerger = s.selectedMergeIds.contains(rec.id);
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: p.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: p.lineStrong,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                rec.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: p.fg,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${rec.edition.label} • ${formatBytes(rec.totalBytes)} • ${rec.fileName}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: p.fg3, fontSize: 12),
+              ),
+              const SizedBox(height: 16),
+              if (rec.status == DownloadStatus.completed) ...[
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.accent,
+                    foregroundColor: p.onAccent,
+                    minimumSize: const Size.fromHeight(46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                  onPressed: () async {
+                    Navigator.of(ctx).pop();
+                    try {
+                      await s.shareDownload(rec);
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Gagal membuka fail: $e')),
+                        );
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.ios_share_rounded, size: 18),
+                  label: Text(
+                    rec.edition == MinecraftEdition.java
+                        ? 'Kongsi .jar / .zip'
+                        : 'Buka di Minecraft',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: p.lineStrong),
+                    minimumSize: const Size.fromHeight(44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                  onPressed: () {
+                    s.toggleMergeSelection(rec.id);
+                    Navigator.of(ctx).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          inMerger
+                              ? 'Dikeluarkan daripada Gabung.'
+                              : 'Ditambah ke senarai Gabung.',
+                        ),
+                      ),
+                    );
+                  },
+                  icon: Icon(
+                    inMerger ? Icons.check_rounded : Icons.layers_rounded,
+                    size: 18,
+                    color: p.fg,
+                  ),
+                  label: Text(
+                    inMerger ? 'Dalam Senarai Gabung' : '+ Tambah ke Gabung',
+                    style: TextStyle(color: p.fg, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              TextButton.icon(
+                onPressed: () async {
+                  Navigator.of(ctx).pop();
+                  if (rec.status == DownloadStatus.downloading) {
+                    s.cancelDownload(rec.id);
+                  } else {
+                    await s.deleteDownload(rec);
+                  }
+                },
+                icon: Icon(Icons.delete_outline_rounded, color: p.danger, size: 18),
+                label: Text(
+                  rec.status == DownloadStatus.downloading
+                      ? 'Batal Muat Turun'
+                      : 'Padam Fail',
+                  style: TextStyle(color: p.danger, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,33 +176,17 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Muat Turun',
-                          style: TextStyle(
-                            color: p.fg,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.9,
-                            height: 1.05,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${s.completedDownloads.length} fail  •  ${formatBytes(s.storageBytes)}',
-                          style: TextStyle(
-                            color: p.fg2,
-                            fontSize: 12.8,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                  Text(
+                    'Muat Turun',
+                    style: TextStyle(
+                      color: p.fg,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.65,
                     ),
                   ),
                   GestureDetector(
@@ -89,31 +212,21 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 13,
-                        vertical: 9,
+                        horizontal: 11,
+                        vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: p.accent,
-                        borderRadius: BorderRadius.circular(12),
+                        color: p.accentSoft,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: p.accentBorder),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.add_rounded,
-                            color: p.onAccent,
-                            size: 17,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Import',
-                            style: TextStyle(
-                              color: p.onAccent,
-                              fontSize: 12.8,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        'Import',
+                        style: TextStyle(
+                          color: p.accent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -121,27 +234,26 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               ),
             ),
           ),
-          // Segmented filter: Selesai / Aktif
+          // Exact HTML `.seg-2` control
           SliverToBoxAdapter(
             child: Container(
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              padding: const EdgeInsets.all(4),
-              height: 40,
+              padding: const EdgeInsets.all(3),
+              height: 36,
               decoration: BoxDecoration(
-                color: p.card,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: p.line),
+                color: p.card2,
+                borderRadius: BorderRadius.circular(11),
               ),
               child: Row(
                 children: [
-                  _TabPill(
-                    label: 'Selesai (${s.downloads.length - s.activeDownloadsCount})',
+                  _Seg2Tab(
+                    label: 'Selesai',
                     active: !_showActiveOnly,
                     palette: p,
                     onTap: () => setState(() => _showActiveOnly = false),
                   ),
-                  _TabPill(
-                    label: 'Aktif (${s.activeDownloadsCount})',
+                  _Seg2Tab(
+                    label: 'Aktif',
                     active: _showActiveOnly,
                     palette: p,
                     onTap: () => setState(() => _showActiveOnly = true),
@@ -163,19 +275,18 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                           ? Icons.downloading_rounded
                           : Icons.folder_open_rounded,
                       color: p.fg3,
-                      size: 46,
+                      size: 42,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Text(
                       _showActiveOnly
                           ? 'Tiada muat turun yang sedang aktif.'
-                          : 'Belum ada fail. Muat turun dari Jelajah atau tekan Import untuk tambah fail tempatan.',
+                          : 'Belum ada fail. Muat turun dari Teroka atau tekan Import.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: p.fg2,
-                        fontSize: 13.8,
+                        fontSize: 13.2,
                         height: 1.45,
-                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -183,18 +294,51 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               ),
             )
           else
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad),
-              sliver: SliverList.builder(
-                itemCount: items.length,
-                itemBuilder: (context, idx) {
-                  final rec = items[idx];
-                  return _DownloadRowCard(
-                    record: rec,
-                    state: s,
-                    palette: p,
-                  );
-                },
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: bottomPad),
+                child: IosInsetGroup(
+                  palette: p,
+                  children: items.map((rec) {
+                    final isDl = rec.status == DownloadStatus.downloading;
+                    final tileColor = rec.edition == MinecraftEdition.java
+                        ? const Color(0xFFD97706)
+                        : const Color(0xFF15803D);
+                    final sub = isDl
+                        ? '${rec.edition.label} • ${(rec.progress * 100).round()}%'
+                        : '${rec.edition.label} • ${formatBytes(rec.totalBytes)}';
+
+                    return IosSettingRow(
+                      palette: p,
+                      leading: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: tileColor,
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        alignment: Alignment.center,
+                        child: (rec.logoUrl != null && rec.logoUrl!.isNotEmpty)
+                            ? CachedNetworkImage(
+                                imageUrl: rec.logoUrl!,
+                                fit: BoxFit.cover,
+                                width: 28,
+                                height: 28,
+                              )
+                            : const Icon(
+                                Icons.inventory_2_outlined,
+                                color: Colors.white,
+                                size: 15,
+                              ),
+                      ),
+                      title: rec.name,
+                      subtitle: sub,
+                      showChevron: true,
+                      onTap: () => _openRecordSheet(context, rec),
+                    );
+                  }).toList(),
+                ),
               ),
             ),
         ],
@@ -203,13 +347,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 }
 
-class _TabPill extends StatelessWidget {
+class _Seg2Tab extends StatelessWidget {
   final String label;
   final bool active;
   final CfPalette palette;
   final VoidCallback onTap;
 
-  const _TabPill({
+  const _Seg2Tab({
     required this.label,
     required this.active,
     required this.palette,
@@ -225,224 +369,27 @@ class _TabPill extends StatelessWidget {
           duration: const Duration(milliseconds: 220),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? palette.card2 : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
+            color: active ? palette.card : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: active
+                ? const [
+                    BoxShadow(
+                      color: Color(0x28000000),
+                      blurRadius: 3,
+                      offset: Offset(0, 1),
+                    ),
+                  ]
+                : null,
           ),
           child: Text(
             label,
             style: TextStyle(
               color: active ? palette.fg : palette.fg2,
-              fontSize: 12.6,
+              fontSize: 12,
               fontWeight: active ? FontWeight.w700 : FontWeight.w600,
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _DownloadRowCard extends StatelessWidget {
-  final DownloadRecord record;
-  final AppState state;
-  final CfPalette palette;
-
-  const _DownloadRowCard({
-    required this.record,
-    required this.state,
-    required this.palette,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = palette;
-    final selected = state.selectedMergeIds.contains(record.id);
-    final isDownloading = record.status == DownloadStatus.downloading;
-    final isDone = record.status == DownloadStatus.completed;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: p.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: selected ? p.accent : p.line,
-          width: selected ? 1.2 : 1,
-        ),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: p.card2,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: p.line),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: (record.logoUrl != null && record.logoUrl!.isNotEmpty)
-                    ? CachedNetworkImage(
-                        imageUrl: record.logoUrl!,
-                        fit: BoxFit.cover,
-                      )
-                    : Icon(
-                        Icons.inventory_2_outlined,
-                        color: p.fg3,
-                        size: 22,
-                      ),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        EditionBadge(
-                          edition: record.edition,
-                          palette: p,
-                          compact: true,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            record.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: p.fg,
-                              fontSize: 14.3,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      record.packSummary ?? record.fileName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: p.fg2, fontSize: 11.8),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      isDone
-                          ? formatBytes(record.totalBytes)
-                          : isDownloading
-                              ? '${(record.progress * 100).round()}%  •  ${formatBytes(record.receivedBytes)} / ${formatBytes(record.totalBytes)}'
-                              : (record.errorMessage ?? 'Terhenti'),
-                      style: TextStyle(
-                        color: record.status == DownloadStatus.failed
-                            ? p.danger
-                            : p.fg3,
-                        fontSize: 11.2,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (isDownloading)
-                IconButton(
-                  onPressed: () => state.cancelDownload(record.id),
-                  icon: Icon(Icons.close_rounded, color: p.danger, size: 20),
-                )
-              else
-                IconButton(
-                  onPressed: () => state.deleteDownload(record),
-                  icon: Icon(Icons.delete_outline_rounded, color: p.fg3, size: 20),
-                ),
-            ],
-          ),
-          if (isDownloading) ...[
-            const SizedBox(height: 9),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(
-                value: record.totalBytes > 0 ? record.progress : null,
-                minHeight: 5,
-                backgroundColor: p.card2,
-                valueColor: AlwaysStoppedAnimation<Color>(p.accent),
-              ),
-            ),
-          ],
-          if (isDone) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 36,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: p.lineStrong),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () async {
-                        try {
-                          await state.shareDownload(record);
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Gagal: $e')),
-                            );
-                          }
-                        }
-                      },
-                      icon: Icon(
-                        Icons.ios_share_rounded,
-                        size: 15,
-                        color: p.fg,
-                      ),
-                      label: Text(
-                        'Buka / Kongsi',
-                        style: TextStyle(
-                          color: p.fg,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SizedBox(
-                    height: 36,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: selected ? p.card2 : p.accent,
-                        foregroundColor: selected ? p.fg : p.onAccent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () => state.toggleMergeSelection(record.id),
-                      icon: Icon(
-                        selected ? Icons.check_rounded : Icons.layers_rounded,
-                        size: 15,
-                      ),
-                      label: Text(
-                        selected ? 'Dipilih' : '+ Gabung',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
       ),
     );
   }

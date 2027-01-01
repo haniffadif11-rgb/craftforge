@@ -279,7 +279,9 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 title: 'Lapor Bug',
                 trailing: Text(
-                  'Admin',
+                  state.submittedReports.isNotEmpty
+                      ? '${state.submittedReports.length} laporan'
+                      : 'Admin',
                   style: TextStyle(color: p.fg3, fontSize: 13),
                 ),
                 showChevron: true,

@@ -556,10 +556,12 @@ class _LoginScreenState extends State<LoginScreen> {
                           _OAuthButton(
                             label: 'Teruskan dengan GitHub',
                             assetPath: AppConstants.githubIconAsset,
-                            bg: p.isLight ? const Color(0xFF18181B) : p.card,
-                            fg: Colors.white,
-                            border: p.lineStrong,
-                            invertIcon: true,
+                            bg: p.isLight ? Colors.white : const Color(0xFF18181B),
+                            fg: p.isLight ? const Color(0xFF111113) : Colors.white,
+                            border: p.isLight
+                                ? const Color(0x1F000000)
+                                : const Color(0x24FFFFFF),
+                            invertIcon: !p.isLight,
                             enabled: !busy,
                             onTap: _handleGithub,
                           ),
@@ -567,9 +569,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           _OAuthButton(
                             label: 'Teruskan dengan Discord',
                             assetPath: AppConstants.discordIconAsset,
-                            bg: p.isLight ? const Color(0xFF18181B) : p.card,
-                            fg: Colors.white,
-                            border: p.lineStrong,
+                            bg: p.isLight ? Colors.white : const Color(0xFF18181B),
+                            fg: p.isLight ? const Color(0xFF111113) : Colors.white,
+                            border: p.isLight
+                                ? const Color(0x1F000000)
+                                : const Color(0x24FFFFFF),
                             enabled: !busy,
                             onTap: _handleDiscord,
                           ),

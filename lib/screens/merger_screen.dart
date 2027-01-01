@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../core/app_theme.dart';
 import '../models/addon_models.dart';
 import '../models/app_models.dart';
 import '../providers/app_state.dart';
 import '../widgets/edition_badge.dart';
+import '../widgets/ios_settings_widgets.dart';
 import '../widgets/merge_chamber.dart';
 
+/// MergerScreen matching `craftforge_try.html` verbatim:
+/// - `Gabung` header + edition/CAMPUR badge
+/// - Multi-stage `MergeChamberWidget`
+/// - `PILIH ADDON (EDISI SAMA)` iOS grouped inset card with `✓` checkmarks
+/// - Full-width `Mula Gabung Sekarang` + soft `Buka di Minecraft` when complete
 class MergerScreen extends StatefulWidget {
   final AppState state;
 
@@ -29,457 +34,307 @@ class _MergerScreenState extends State<MergerScreen> {
   Widget build(BuildContext context) {
     final s = widget.state;
     final p = s.palette;
-    final bottomPad = MediaQuery.of(context).padding.bottom + 108;
+    final bottomPad = MediaQuery.of(context).padding.bottom + 106;
     final completed = s.completedDownloads;
     final selected = s.selectedMergeRecords;
     final edition = s.selectedMergeEdition;
     final conflict = s.hasEditionConflict;
     final report = s.lastMergeReport;
 
-    final bundleLabel = edition == MinecraftEdition.java
-        ? 'Modpack (.zip)'
-        : 'Bundle (.mcaddon)';
-    final smartLabel = edition == MinecraftEdition.java
-        ? 'Smart Resource/Data'
-        : 'Smart BP + RP';
-
     return SafeArea(
       bottom: false,
-      child: CustomScrollView(
+      child: ListView(
         physics: const BouncingScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Gabung',
-                    style: TextStyle(
-                      color: p.fg,
-                      fontSize: 27,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.7,
+        padding: EdgeInsets.only(bottom: bottomPad),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Gabung',
+                  style: TextStyle(
+                    color: p.fg,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.65,
+                  ),
+                ),
+                if (conflict)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0x33F43F5E),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0x80F43F5E)),
+                    ),
+                    child: const Text(
+                      'CAMPUR',
+                      style: TextStyle(
+                        color: Color(0xFFFDA4AF),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  )
+                else
+                  EditionBadge(
+                    edition: edition ?? MinecraftEdition.bedrock,
+                    palette: p,
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: MergeChamberWidget(
+              packCount: selected.length,
+              totalBytes: selected.fold<int>(0, (sum, r) => sum + r.totalBytes),
+              edition: edition,
+              isMerging: s.isMerging,
+              isComplete: report != null && !s.isMerging,
+              palette: p,
+            ),
+          ),
+          if (s.mergeError != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Text(
+                s.mergeError!,
+                style: TextStyle(
+                  color: p.danger,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          IosSectionHeader(title: 'Pilih Addon (Edisi Sama)', palette: p),
+          if (completed.isEmpty)
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: p.card,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: p.line),
+              ),
+              child: Text(
+                'Belum ada fail. Muat turun dari Teroka atau Import fail di tab Muat Turun.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: p.fg2, fontSize: 12.6, height: 1.45),
+              ),
+            )
+          else
+            IosInsetGroup(
+              palette: p,
+              children: completed.map((rec) {
+                final checked = s.selectedMergeIds.contains(rec.id);
+                final tileColor = rec.edition == MinecraftEdition.java
+                    ? const Color(0xFFD97706)
+                    : const Color(0xFF15803D);
+                return IosSettingRow(
+                  palette: p,
+                  leading: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: tileColor,
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      rec.edition == MinecraftEdition.java
+                          ? Icons.bolt_rounded
+                          : Icons.layers_rounded,
+                      color: Colors.white,
+                      size: 16,
                     ),
                   ),
-                  if (edition != null)
-                    EditionBadge(edition: edition, palette: p),
-                ],
-              ),
+                  title: rec.name,
+                  subtitle:
+                      '${rec.edition.label} • ${rec.typeBadge.isNotEmpty ? rec.typeBadge : formatBytes(rec.totalBytes)}',
+                  trailing: checked
+                      ? Text(
+                          '✓',
+                          style: TextStyle(
+                            color: p.accent,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        )
+                      : null,
+                  onTap: () => s.toggleMergeSelection(rec.id),
+                );
+              }).toList(),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: MergeChamberWidget(
-                packCount: selected.length,
-                totalBytes: selected.fold<int>(0, (sum, r) => sum + r.totalBytes),
-                edition: edition,
-                isMerging: s.isMerging,
-                isComplete: report != null && !s.isMerging,
-                palette: p,
-              ),
-            ),
-          ),
-          if (conflict)
-            SliverToBoxAdapter(
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  color: p.danger.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: p.danger.withValues(alpha: 0.35)),
-                ),
-                child: Row(
+          const SizedBox(height: 12),
+          // Output name compact field + mode toggle
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Icon(Icons.warning_amber_rounded, color: p.danger, size: 20),
-                    const SizedBox(width: 10),
                     Expanded(
+                      child: GestureDetector(
+                        onTap: () => s.setMergeMode(MergeMode.bundle),
+                        child: Container(
+                          height: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: s.mergeMode == MergeMode.bundle
+                                ? p.accentSoft
+                                : p.card,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: s.mergeMode == MergeMode.bundle
+                                  ? p.accentBorder
+                                  : p.line,
+                            ),
+                          ),
+                          child: Text(
+                            edition == MinecraftEdition.java
+                                ? 'Modpack (.zip)'
+                                : 'Bundle (.mcaddon)',
+                            style: TextStyle(
+                              color: s.mergeMode == MergeMode.bundle
+                                  ? p.accent
+                                  : p.fg2,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => s.setMergeMode(MergeMode.smart),
+                        child: Container(
+                          height: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: s.mergeMode == MergeMode.smart
+                                ? p.accentSoft
+                                : p.card,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: s.mergeMode == MergeMode.smart
+                                  ? p.accentBorder
+                                  : p.line,
+                            ),
+                          ),
+                          child: Text(
+                            edition == MinecraftEdition.java
+                                ? 'Smart Pack Merge'
+                                : 'Smart BP + RP',
+                            style: TextStyle(
+                              color: s.mergeMode == MergeMode.smart
+                                  ? p.accent
+                                  : p.fg2,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _nameCtrl,
+                  style: TextStyle(color: p.fg, fontSize: 13.5),
+                  decoration: InputDecoration(
+                    hintText: 'Nama fail keluaran',
+                    hintStyle: TextStyle(color: p.fg3),
+                    filled: true,
+                    fillColor: p.card,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: p.line),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: p.line),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 46,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: p.accent,
+                      foregroundColor: p.onAccent,
+                      disabledBackgroundColor: p.card2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                    onPressed: (s.isMerging || selected.length < 2 || conflict)
+                        ? null
+                        : () => s.runMerge(outputName: _nameCtrl.text),
+                    child: Text(
+                      s.isMerging
+                          ? 'Sedang Menggabung...'
+                          : conflict
+                              ? 'Asingkan Edisi Dahulu'
+                              : (report != null
+                                  ? 'Ulang Gabung'
+                                  : 'Mula Gabung Sekarang'),
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                if (report != null && !s.isMerging) ...[
+                  const SizedBox(height: 9),
+                  SizedBox(
+                    height: 42,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: p.accentSoft,
+                        side: BorderSide(color: p.accentBorder),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                      ),
+                      onPressed: () => s.downloadService.shareOrOpenFile(
+                        report.outputPath,
+                        subject: report.outputName,
+                      ),
                       child: Text(
-                        'Edisi bercampur dikesan! Bedrock dan Java tidak boleh digabungkan bersama.',
+                        report.edition == MinecraftEdition.java
+                            ? 'Kongsi ${report.outputName}'
+                            : 'Buka di Minecraft',
                         style: TextStyle(
-                          color: p.danger,
-                          fontSize: 12.4,
+                          color: p.accent,
+                          fontSize: 12.6,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-          if (s.mergeError != null && !conflict)
-            SliverToBoxAdapter(
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  color: p.danger.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: p.danger.withValues(alpha: 0.35)),
-                ),
-                child: Text(
-                  s.mergeError!,
-                  style: TextStyle(
-                    color: p.danger,
-                    fontSize: 12.4,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          if (report != null && !s.isMerging)
-            SliverToBoxAdapter(
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: p.card,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: p.accentBorder),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        EditionBadge(edition: report.edition, palette: p, compact: true),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            report.outputName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: p.fg,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${report.packCount} pek digabung  •  ${report.fileCount} fail  •  ${formatBytes(report.sizeBytes)}',
-                      style: TextStyle(color: p.fg2, fontSize: 12.2),
-                    ),
-                    if (report.resolvedConflicts.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        '${report.resolvedConflicts.length} pertindihan fail diselesaikan.',
-                        style: TextStyle(color: p.fg3, fontSize: 11.5),
-                      ),
-                    ],
-                    if (report.warnings.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        report.warnings.first,
-                        style: TextStyle(color: p.javaFg, fontSize: 11.5),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      height: 40,
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: p.accent,
-                          foregroundColor: p.onAccent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(11),
-                          ),
-                        ),
-                        onPressed: () => s.downloadService.shareOrOpenFile(
-                          report.outputPath,
-                          subject: report.outputName,
-                        ),
-                        icon: const Icon(Icons.ios_share_rounded, size: 17),
-                        label: const Text(
-                          'Buka / Kongsi Hasil',
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          // Configuration block
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Mod Gabungan',
-                    style: TextStyle(
-                      color: p.fg,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      _ModeOption(
-                        label: bundleLabel,
-                        active: s.mergeMode == MergeMode.bundle,
-                        palette: p,
-                        onTap: () => s.setMergeMode(MergeMode.bundle),
-                      ),
-                      const SizedBox(width: 8),
-                      _ModeOption(
-                        label: smartLabel,
-                        active: s.mergeMode == MergeMode.smart,
-                        palette: p,
-                        onTap: () => s.setMergeMode(MergeMode.smart),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Nama Fail Keluaran',
-                    style: TextStyle(
-                      color: p.fg,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _nameCtrl,
-                    style: TextStyle(color: p.fg, fontSize: 14),
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: p.card,
-                      hintText: 'CraftForge_Pack',
-                      hintStyle: TextStyle(color: p.fg3),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: p.line),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: p.line),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: p.accent,
-                        foregroundColor: p.onAccent,
-                        disabledBackgroundColor: p.card2,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      onPressed: (s.isMerging || selected.length < 2 || conflict)
-                          ? null
-                          : () => s.runMerge(outputName: _nameCtrl.text),
-                      icon: const Icon(Icons.layers_rounded, size: 19),
-                      label: Text(
-                        s.isMerging
-                            ? 'Sedang Menggabung...'
-                            : 'Gabung ${selected.length} Fail Sekarang',
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Pilih Fail (${completed.length})',
-                          style: TextStyle(
-                            color: p.fg,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      if (selected.isNotEmpty)
-                        GestureDetector(
-                          onTap: s.clearMergeSelection,
-                          child: Text(
-                            'Kosongkan',
-                            style: TextStyle(
-                              color: p.fg2,
-                              fontSize: 12.2,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                    ],
                   ),
                 ],
-              ),
+              ],
             ),
           ),
-          if (completed.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPad),
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: p.card,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: p.line),
-                  ),
-                  child: Text(
-                    'Belum ada fail siap dimuat turun. Muat turun dari Jelajah atau Import fail tempatan di tab Muat Turun.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: p.fg2,
-                      fontSize: 13.2,
-                      height: 1.45,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad),
-              sliver: SliverList.builder(
-                itemCount: completed.length,
-                itemBuilder: (context, idx) {
-                  final rec = completed[idx];
-                  final checked = s.selectedMergeIds.contains(rec.id);
-                  return GestureDetector(
-                    onTap: () => s.toggleMergeSelection(rec.id),
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 11,
-                      ),
-                      decoration: BoxDecoration(
-                        color: checked ? p.card2 : p.card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: checked ? p.accent : p.line,
-                          width: checked ? 1.3 : 1,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            checked
-                                ? Icons.check_circle_rounded
-                                : Icons.circle_outlined,
-                            color: checked ? p.accent : p.fg3,
-                            size: 22,
-                          ),
-                          const SizedBox(width: 11),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    EditionBadge(
-                                      edition: rec.edition,
-                                      palette: p,
-                                      compact: true,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        rec.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: p.fg,
-                                          fontSize: 13.8,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${rec.fileName}  •  ${formatBytes(rec.totalBytes)}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: p.fg3,
-                                    fontSize: 11.4,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
         ],
-      ),
-    );
-  }
-}
-
-class _ModeOption extends StatelessWidget {
-  final String label;
-  final bool active;
-  final CfPalette palette;
-  final VoidCallback onTap;
-
-  const _ModeOption({
-    required this.label,
-    required this.active,
-    required this.palette,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: active ? palette.accent : palette.card,
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(
-              color: active ? palette.accent : palette.line,
-            ),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: active ? palette.onAccent : palette.fg2,
-              fontSize: 12.2,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
       ),
     );
   }

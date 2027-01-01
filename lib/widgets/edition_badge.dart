@@ -5,42 +5,51 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/addon_models.dart';
 
+/// Exact `.badge` styling from `craftforge_try.html` (rounded-6, crisp translucent overlay).
 class EditionBadge extends StatelessWidget {
   final MinecraftEdition edition;
   final CfPalette palette;
   final bool compact;
+  final bool onOverlay;
 
   const EditionBadge({
     super.key,
     required this.edition,
     required this.palette,
     this.compact = false,
+    this.onOverlay = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isBedrock = edition == MinecraftEdition.bedrock;
-    final bg = isBedrock ? palette.bedrockBg : palette.javaBg;
-    final fg = isBedrock ? palette.bedrockFg : palette.javaFg;
-    final border = isBedrock ? palette.bedrockBorder : palette.javaBorder;
+    final bg = onOverlay
+        ? (isBedrock ? const Color(0xD60C2016) : const Color(0xD6261A0A))
+        : (isBedrock ? palette.bedrockBg : palette.javaBg);
+    final fg = onOverlay
+        ? (isBedrock ? const Color(0xFF6EE7B7) : const Color(0xFFFCD34D))
+        : (isBedrock ? palette.bedrockFg : palette.javaFg);
+    final border = onOverlay
+        ? (isBedrock ? const Color(0x5C34D399) : const Color(0x5CFBBF24))
+        : (isBedrock ? palette.bedrockBorder : palette.javaBorder);
 
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 6 : 8,
-        vertical: compact ? 2 : 3.5,
+        vertical: compact ? 2.5 : 3.5,
       ),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: border, width: 0.9),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: border, width: 1),
       ),
       child: Text(
         edition.label,
         style: TextStyle(
           color: fg,
-          fontSize: compact ? 9.5 : 10,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.55,
+          fontSize: compact ? 9.2 : 10,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.3,
           height: 1.0,
         ),
       ),
@@ -48,6 +57,7 @@ class EditionBadge extends StatelessWidget {
   }
 }
 
+/// Exact `.b-meta` styling from `craftforge_try.html` (rounded-6, dark translucent pill).
 class OverlayMetaPill extends StatelessWidget {
   final String text;
   final bool isLight;
@@ -63,17 +73,49 @@ class OverlayMetaPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
       decoration: BoxDecoration(
-        color: const Color(0xB8000000),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0x2EFFFFFF), width: 0.8),
+        color: const Color(0x8F000000),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0x33FFFFFF), width: 1),
       ),
       child: Text(
         text,
         style: const TextStyle(
-          color: Color(0xFFF5F5F7),
+          color: Color(0xFFE4E4E7),
           fontSize: 10,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           height: 1.0,
+        ),
+      ),
+    );
+  }
+}
+
+/// Exact `.tag` chip from `craftforge_try.html` (rounded-6, card-2 fill).
+class InfoTag extends StatelessWidget {
+  final String text;
+  final CfPalette palette;
+
+  const InfoTag({
+    super.key,
+    required this.text,
+    required this.palette,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: palette.card2,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: palette.fg2,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          height: 1.05,
         ),
       ),
     );
@@ -90,7 +132,7 @@ class SunMoonIcon extends StatelessWidget {
     super.key,
     required this.showSun,
     required this.color,
-    this.size = 18,
+    this.size = 17,
   });
 
   @override
@@ -115,12 +157,12 @@ class _SunMoonPainter extends CustomPainter {
     final stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.095
+      ..strokeWidth = s * 0.1
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
     if (showSun) {
-      canvas.drawCircle(c, s * 0.21, stroke);
+      canvas.drawCircle(c, s * 0.2, stroke);
       for (var i = 0; i < 8; i++) {
         final angle = i * math.pi / 4;
         final p1 = c + Offset(math.cos(angle), math.sin(angle)) * (s * 0.34);

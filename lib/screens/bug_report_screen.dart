@@ -48,20 +48,43 @@ class _BugReportScreenState extends State<BugReportScreen> {
       );
       return;
     }
-    final res = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp', 'mp4', 'mov'],
-      allowMultiple: true,
-    );
-    if (res == null) return;
-    setState(() {
-      for (final f in res.files) {
-        if (_attachments.length >= 3) break;
-        if (f.path != null && !_attachments.contains(f.path)) {
-          _attachments.add(f.path!);
+    try {
+      final res = await FilePicker.platform.pickFiles(
+        type: FileType.media,
+        allowMultiple: true,
+      );
+      if (res == null) return;
+      const allowed = {'png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4', 'mov', 'webm'};
+      var skipped = 0;
+      setState(() {
+        for (final f in res.files) {
+          if (_attachments.length >= 3) break;
+          final path = f.path;
+          if (path == null) continue;
+          final ext = p.extension(path).replaceFirst('.', '').toLowerCase();
+          if (ext.isNotEmpty && !allowed.contains(ext)) {
+            skipped++;
+            continue;
+          }
+          if (!_attachments.contains(path)) {
+            _attachments.add(path);
+          }
         }
+      });
+      if (skipped > 0 && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Hanya fail gambar atau video disokong.'),
+          ),
+        );
       }
-    });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal membuka pemilih media: $e')),
+        );
+      }
+    }
   }
 
   Future<void> _submit() async {
@@ -290,38 +313,44 @@ class _BugReportScreenState extends State<BugReportScreen> {
                     const SizedBox(height: 8),
                     GestureDetector(
                       onTap: _pickMedia,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 18,
-                          horizontal: 14,
+                      child: CustomPaint(
+                        painter: _DashedBorderPainter(
+                          color: pal.lineStrong,
+                          radius: 14,
                         ),
-                        decoration: BoxDecoration(
-                          color: pal.card,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: pal.lineStrong),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.add_photo_alternate_outlined,
-                              color: pal.fg2,
-                              size: 24,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Tambah Gambar atau Video Bug',
-                              style: TextStyle(
-                                color: pal.fg,
-                                fontSize: 12.8,
-                                fontWeight: FontWeight.w700,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 17,
+                            horizontal: 14,
+                          ),
+                          decoration: BoxDecoration(
+                            color: pal.card,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.add_photo_alternate_outlined,
+                                color: pal.fg2,
+                                size: 24,
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'PNG, JPG, atau MP4 (maksimum 3 fail)',
-                              style: TextStyle(color: pal.fg3, fontSize: 11),
-                            ),
-                          ],
+                              const SizedBox(height: 6),
+                              Text(
+                                'Tambah Gambar atau Video Bug',
+                                style: TextStyle(
+                                  color: pal.fg,
+                                  fontSize: 12.6,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'PNG, JPG, atau MP4 (maksimum 3 fail)',
+                                style: TextStyle(color: pal.fg3, fontSize: 11),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -538,3 +567,40 @@ class _BugReportScreenState extends State<BugReportScreen> {
     );
   }
 }
+
+class _DashedBorderPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+
+  const _DashedBorderPainter({required this.color, required this.radius});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          Radius.circular(radius),
+        ),
+      );
+    const dashLen = 6.0;
+    const gapLen = 4.5;
+    for (final metric in path.computeMetrics()) {
+      var dist = 0.0;
+      while (dist < metric.length) {
+        final end = (dist + dashLen).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(dist, end), paint);
+        dist += dashLen + gapLen;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorderPainter old) =>
+      old.color != color || old.radius != radius;
+}
+

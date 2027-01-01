@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 
+/// Authentic Liquid Glass bottom navigation capsule matching `craftforge_try.html` verbatim.
 class LiquidGlassNav extends StatefulWidget {
   final int activeIndex;
   final ValueChanged<int> onTap;
@@ -32,7 +33,7 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
     super.initState();
     _emergeCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 620),
+      duration: const Duration(milliseconds: 560),
     );
     _emergeCurve = CurvedAnimation(
       parent: _emergeCtrl,
@@ -54,22 +55,23 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
 
     return Stack(
       children: [
-        // Readability scrim beneath floating glass dock
+        // Exact readability scrim: 0% -> 84% -> 98%
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          height: 112 + bottomPad,
+          height: 98 + bottomPad,
           child: IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
+                  stops: const [0.0, 0.56, 1.0],
                   colors: [
                     p.bg.withValues(alpha: 0.0),
-                    p.bg.withValues(alpha: 0.80),
-                    p.bg,
+                    p.bg.withValues(alpha: 0.84),
+                    p.bg.withValues(alpha: 0.98),
                   ],
                 ),
               ),
@@ -77,14 +79,14 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
           ),
         ),
         Positioned(
-          left: 16,
-          right: 16,
+          left: 14,
+          right: 14,
           bottom: 12 + bottomPad,
           child: AnimatedBuilder(
             animation: _emergeCurve,
             builder: (context, child) {
               final t = _emergeCurve.value;
-              final dy = (1.0 - t) * 44.0;
+              final dy = (1.0 - t) * 26.0;
               final scale = 0.90 + 0.10 * t;
               return Opacity(
                 opacity: t.clamp(0.0, 1.0),
@@ -96,45 +98,34 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
             },
             child: RepaintBoundary(
               child: Container(
-                height: 66,
+                height: 62,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(34),
-                  boxShadow: [
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: const [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: p.isLight ? 0.14 : 0.65),
-                      blurRadius: 28,
-                      offset: const Offset(0, 12),
+                      color: Color(0x57000000),
+                      blurRadius: 34,
+                      offset: Offset(0, 16),
                     ),
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(34),
+                  borderRadius: BorderRadius.circular(30),
                   child: BackdropFilter(
                     filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
                     child: Container(
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: p.dockTint,
-                        borderRadius: BorderRadius.circular(34),
-                        border: Border.all(
-                          color: p.dockBorder,
-                          width: 1.0,
-                        ),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.white.withValues(alpha: p.isLight ? 0.35 : 0.12),
-                            Colors.white.withValues(alpha: p.isLight ? 0.05 : 0.02),
-                          ],
-                        ),
+                        gradient: p.dockGradient,
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(color: p.dockBorder, width: 1.0),
                       ),
                       child: LayoutBuilder(
                         builder: (context, constraints) {
                           final itemWidth = constraints.maxWidth / 4;
                           return Stack(
                             children: [
-                              // Elastic gliding liquid pill
+                              // Elastic gliding liquid glass pill
                               AnimatedPositioned(
                                 duration: const Duration(milliseconds: 420),
                                 curve: CfCurves.springOut,
@@ -142,23 +133,27 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
                                 top: 0,
                                 bottom: 0,
                                 width: itemWidth,
-                                child: Container(
+                                child: DecoratedBox(
                                   decoration: BoxDecoration(
-                                    color: p.dockPill,
-                                    borderRadius: BorderRadius.circular(28),
+                                    gradient: p.dockPillGradient,
+                                    borderRadius: BorderRadius.circular(25),
                                     border: Border.all(
-                                      color: Colors.white.withValues(
-                                        alpha: p.isLight ? 0.72 : 0.20,
-                                      ),
-                                      width: 0.9,
+                                      color: Colors.white.withValues(alpha: 0.28),
+                                      width: 1.0,
                                     ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x29000000),
+                                        blurRadius: 12,
+                                        offset: Offset(0, 4),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
                               Row(
                                 children: [
                                   _NavTabItem(
-                                    index: 0,
                                     label: 'Teroka',
                                     active: widget.activeIndex == 0,
                                     palette: p,
@@ -166,7 +161,6 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
                                     kind: _NavIconKind.explore,
                                   ),
                                   _NavTabItem(
-                                    index: 1,
                                     label: 'Muat Turun',
                                     active: widget.activeIndex == 1,
                                     palette: p,
@@ -175,7 +169,6 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
                                     badgeCount: widget.activeDownloads,
                                   ),
                                   _NavTabItem(
-                                    index: 2,
                                     label: 'Gabung',
                                     active: widget.activeIndex == 2,
                                     palette: p,
@@ -183,7 +176,6 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
                                     kind: _NavIconKind.merge,
                                   ),
                                   _NavTabItem(
-                                    index: 3,
                                     label: 'Tetapan',
                                     active: widget.activeIndex == 3,
                                     palette: p,
@@ -211,7 +203,6 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
 enum _NavIconKind { explore, downloads, merge, settings }
 
 class _NavTabItem extends StatelessWidget {
-  final int index;
   final String label;
   final bool active;
   final CfPalette palette;
@@ -220,7 +211,6 @@ class _NavTabItem extends StatelessWidget {
   final int badgeCount;
 
   const _NavTabItem({
-    required this.index,
     required this.label,
     required this.active,
     required this.palette,
@@ -231,66 +221,68 @@ class _NavTabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = active
-        ? (palette.isEmerald && !palette.isLight
-            ? const Color(0xFF4ADE80)
-            : palette.accent)
-        : palette.fg2;
+    final fg = active ? palette.dockActive : palette.dockInactive;
 
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedScale(
-                  scale: active ? 1.08 : 1.0,
-                  duration: const Duration(milliseconds: 260),
-                  curve: CfCurves.springOut,
-                  child: CustomPaint(
-                    size: const Size.square(22),
-                    painter: _NavIconPainter(kind: kind, color: fg, active: active),
+        child: AnimatedSlide(
+          offset: Offset(0, active ? -0.04 : 0),
+          duration: const Duration(milliseconds: 220),
+          curve: CfCurves.smoothOut,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  CustomPaint(
+                    size: const Size.square(20),
+                    painter: _NavIconPainter(
+                      kind: kind,
+                      color: fg,
+                      active: active,
+                    ),
                   ),
-                ),
-                if (badgeCount > 0)
-                  Positioned(
-                    right: -7,
-                    top: -4,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: palette.accent,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        '$badgeCount',
-                        style: TextStyle(
-                          color: palette.onAccent,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
+                  if (badgeCount > 0)
+                    Positioned(
+                      right: -7,
+                      top: -4,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 15),
+                        height: 15,
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: palette.accent,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '$badgeCount',
+                          style: TextStyle(
+                            color: palette.onAccent,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 3.5),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: fg,
-                fontSize: 9.8,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w600,
-                letterSpacing: -0.1,
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -314,79 +306,73 @@ class _NavIconPainter extends CustomPainter {
     final p = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = active ? 2.05 : 1.75
+      ..strokeWidth = 1.9
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
     switch (kind) {
       case _NavIconKind.explore:
-        canvas.drawCircle(Offset(s / 2, s / 2), s * 0.40, p);
+        canvas.drawCircle(Offset(s / 2, s / 2), s * 0.39, p);
         final diamond = Path()
-          ..moveTo(s * 0.67, s * 0.33)
-          ..lineTo(s * 0.56, s * 0.56)
-          ..lineTo(s * 0.33, s * 0.67)
-          ..lineTo(s * 0.44, s * 0.44)
+          ..moveTo(s * 0.675, s * 0.325)
+          ..lineTo(s * 0.587, s * 0.587)
+          ..lineTo(s * 0.325, s * 0.675)
+          ..lineTo(s * 0.412, s * 0.412)
           ..close();
-        if (active) {
-          canvas.drawPath(
-            diamond,
-            Paint()
-              ..color = color.withValues(alpha: 0.25)
-              ..style = PaintingStyle.fill,
-          );
-        }
+        canvas.drawPath(
+          diamond,
+          Paint()
+            ..color = color.withValues(alpha: 0.2)
+            ..style = PaintingStyle.fill,
+        );
         canvas.drawPath(diamond, p);
       case _NavIconKind.downloads:
-        canvas.drawLine(Offset(s * 0.5, s * 0.16), Offset(s * 0.5, s * 0.62), p);
+        canvas.drawLine(Offset(s * 0.5, s * 0.14), Offset(s * 0.5, s * 0.62), p);
         final arrow = Path()
-          ..moveTo(s * 0.30, s * 0.44)
+          ..moveTo(s * 0.29, s * 0.42)
           ..lineTo(s * 0.5, s * 0.63)
-          ..lineTo(s * 0.70, s * 0.44);
+          ..lineTo(s * 0.71, s * 0.42);
         canvas.drawPath(arrow, p);
         final tray = Path()
-          ..moveTo(s * 0.16, s * 0.66)
-          ..lineTo(s * 0.16, s * 0.78)
-          ..quadraticBezierTo(s * 0.16, s * 0.85, s * 0.24, s * 0.85)
-          ..lineTo(s * 0.76, s * 0.85)
-          ..quadraticBezierTo(s * 0.84, s * 0.85, s * 0.84, s * 0.78)
-          ..lineTo(s * 0.84, s * 0.66);
+          ..moveTo(s * 0.17, s * 0.71)
+          ..lineTo(s * 0.17, s * 0.76)
+          ..quadraticBezierTo(s * 0.17, s * 0.87, s * 0.29, s * 0.87)
+          ..lineTo(s * 0.71, s * 0.87)
+          ..quadraticBezierTo(s * 0.83, s * 0.87, s * 0.83, s * 0.76)
+          ..lineTo(s * 0.83, s * 0.71);
         canvas.drawPath(tray, p);
       case _NavIconKind.merge:
         final top = Path()
-          ..moveTo(s * 0.5, s * 0.14)
-          ..lineTo(s * 0.86, s * 0.33)
-          ..lineTo(s * 0.5, s * 0.52)
-          ..lineTo(s * 0.14, s * 0.33)
+          ..moveTo(s * 0.5, s * 0.13)
+          ..lineTo(s * 0.85, s * 0.33)
+          ..lineTo(s * 0.5, s * 0.53)
+          ..lineTo(s * 0.15, s * 0.33)
           ..close();
-        if (active) {
-          canvas.drawPath(
-            top,
-            Paint()
-              ..color = color.withValues(alpha: 0.22)
-              ..style = PaintingStyle.fill,
-          );
-        }
+        canvas.drawPath(
+          top,
+          Paint()
+            ..color = color.withValues(alpha: 0.2)
+            ..style = PaintingStyle.fill,
+        );
         canvas.drawPath(top, p);
         final mid = Path()
-          ..moveTo(s * 0.14, s * 0.54)
-          ..lineTo(s * 0.5, s * 0.72)
-          ..lineTo(s * 0.86, s * 0.54);
+          ..moveTo(s * 0.15, s * 0.51)
+          ..lineTo(s * 0.5, s * 0.71)
+          ..lineTo(s * 0.85, s * 0.51);
         canvas.drawPath(mid, p);
         final bot = Path()
-          ..moveTo(s * 0.14, s * 0.71)
-          ..lineTo(s * 0.5, s * 0.88)
-          ..lineTo(s * 0.86, s * 0.71);
+          ..moveTo(s * 0.15, s * 0.69)
+          ..lineTo(s * 0.5, s * 0.89)
+          ..lineTo(s * 0.85, s * 0.69);
         canvas.drawPath(bot, p);
       case _NavIconKind.settings:
-        canvas.drawLine(Offset(s * 0.14, s * 0.30), Offset(s * 0.86, s * 0.30), p);
-        canvas.drawLine(Offset(s * 0.14, s * 0.70), Offset(s * 0.86, s * 0.70), p);
+        canvas.drawLine(Offset(s * 0.17, s * 0.29), Offset(s * 0.83, s * 0.29), p);
+        canvas.drawLine(Offset(s * 0.17, s * 0.71), Offset(s * 0.83, s * 0.71), p);
         final fill = Paint()
-          ..color = active ? color : color.withValues(alpha: 0.0)
+          ..color = color
           ..style = PaintingStyle.fill;
-        canvas.drawCircle(Offset(s * 0.34, s * 0.30), s * 0.11, fill);
-        canvas.drawCircle(Offset(s * 0.34, s * 0.30), s * 0.11, p);
-        canvas.drawCircle(Offset(s * 0.66, s * 0.70), s * 0.11, fill);
-        canvas.drawCircle(Offset(s * 0.66, s * 0.70), s * 0.11, p);
+        canvas.drawCircle(Offset(s * 0.375, s * 0.29), s * 0.105, fill);
+        canvas.drawCircle(Offset(s * 0.625, s * 0.71), s * 0.105, fill);
     }
   }
 

@@ -45,8 +45,8 @@ class IosInsetGroup extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: palette.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: palette.line, width: 0.8),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: palette.line, width: 1.0),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -55,9 +55,9 @@ class IosInsetGroup extends StatelessWidget {
             children[i],
             if (i < children.length - 1)
               Divider(
-                height: 0.7,
-                thickness: 0.7,
-                indent: 58,
+                height: 0.9,
+                thickness: 0.9,
+                indent: 54,
                 endIndent: 0,
                 color: palette.line,
               ),
@@ -81,11 +81,11 @@ class IosRowIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 30,
-      height: 30,
+      width: 28,
+      height: 28,
       decoration: BoxDecoration(
         color: bgColor ?? const Color(0xFF27272A),
-        borderRadius: BorderRadius.circular(7.5),
+        borderRadius: BorderRadius.circular(7),
       ),
       alignment: Alignment.center,
       child: child,

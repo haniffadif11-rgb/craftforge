@@ -4,6 +4,7 @@ enum AppDisplayMode { oled, light }
 
 enum AppAccentStyle { mono, emerald }
 
+/// Exact color tokens copied verbatim from `craftforge_try.html`.
 class CfPalette {
   final bool isLight;
   final AppAccentStyle style;
@@ -17,11 +18,11 @@ class CfPalette {
   Color get card2 =>
       isLight ? const Color(0xFFE5E5EA) : const Color(0xFF1C1C1F);
   Color get line => isLight
-      ? const Color(0x213C3C43)
-      : const Color(0x18FFFFFF);
+      ? const Color(0x213C3C43) // rgba(60,60,67,0.13)
+      : const Color(0x17FFFFFF); // rgba(255,255,255,0.09)
   Color get lineStrong => isLight
-      ? const Color(0x383C3C43)
-      : const Color(0x2EFFFFFF);
+      ? const Color(0x383C3C43) // rgba(60,60,67,0.22)
+      : const Color(0x2EFFFFFF); // rgba(255,255,255,0.18)
 
   Color get fg => isLight ? const Color(0xFF111113) : const Color(0xFFF5F5F7);
   Color get fg2 => isLight ? const Color(0xFF52525B) : const Color(0xFFA1A1AA);
@@ -37,12 +38,17 @@ class CfPalette {
     return isLight ? const Color(0xFFFFFFFF) : const Color(0xFF0A0A0C);
   }
 
-  Color get accentSoft => accent.withValues(alpha: isLight ? 0.12 : 0.15);
-  Color get accentBorder => accent.withValues(alpha: isLight ? 0.30 : 0.36);
+  Color get accentSoft => accent.withValues(
+        alpha: isEmerald ? (isLight ? 0.12 : 0.15) : (isLight ? 0.08 : 0.11),
+      );
+  Color get accentBorder => accent.withValues(
+        alpha: isEmerald ? (isLight ? 0.32 : 0.36) : (isLight ? 0.18 : 0.22),
+      );
 
   Color get danger =>
       isLight ? const Color(0xFFFF3B30) : const Color(0xFFFF453A);
 
+  // Edition badge colors matching `.b-bed` and `.b-jav` verbatim
   Color get bedrockBg =>
       isLight ? const Color(0x1F16A34A) : const Color(0xD60C2016);
   Color get bedrockFg =>
@@ -57,13 +63,54 @@ class CfPalette {
   Color get javaBorder =>
       isLight ? const Color(0x4DD97706) : const Color(0x5CFBBF24);
 
-  Color get dockTint =>
-      isLight ? const Color(0xCCF2F2F7) : const Color(0xCC18181B);
+  // Liquid Glass dock tokens matching `--dock-*` verbatim
+  LinearGradient get dockGradient => isLight
+      ? const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xDBFFFFFF), Color(0xCCF2F2F7)],
+        )
+      : const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xB8242428), Color(0xD60E0E11)],
+        );
+
   Color get dockBorder =>
-      isLight ? const Color(0xEFFFFFFF) : const Color(0x38FFFFFF);
-  Color get dockPill => isEmerald
-      ? const Color(0xFF16A34A).withValues(alpha: isLight ? 0.22 : 0.38)
-      : (isLight ? const Color(0x1A111113) : const Color(0x2EFFFFFF));
+      isLight ? const Color(0xF0FFFFFF) : const Color(0x38FFFFFF);
+
+  LinearGradient get dockPillGradient {
+    if (isEmerald) {
+      return isLight
+          ? const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x3D16A34A), Color(0x2416A34A)],
+            )
+          : const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x7016A34A), Color(0x4216A34A)],
+            );
+    }
+    return isLight
+        ? const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xF2FFFFFF), Color(0x14111113)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0x33FFFFFF), Color(0x1CFFFFFF)],
+          );
+  }
+
+  Color get dockActive =>
+      isLight ? const Color(0xFF111113) : const Color(0xFFFFFFFF);
+  Color get dockInactive => isLight
+      ? const Color(0x9E3C3C43) // rgba(60,60,67,0.62)
+      : const Color(0x9ED4D4D8); // rgba(212,212,216,0.62)
 
   ThemeData toThemeData() {
     final brightness = isLight ? Brightness.light : Brightness.dark;

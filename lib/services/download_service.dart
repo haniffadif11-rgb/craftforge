@@ -209,14 +209,21 @@ class DownloadService {
 
   Future<DownloadRecord?> importLocalFile() async {
     final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['mcaddon', 'mcpack', 'mcworld', 'zip', 'jar'],
+      type: FileType.any,
       allowMultiple: false,
     );
     if (result == null || result.files.isEmpty) return null;
     final picked = result.files.first;
     final srcPath = picked.path;
     if (srcPath == null) return null;
+
+    const allowed = {'mcaddon', 'mcpack', 'mcworld', 'zip', 'jar'};
+    final ext = p.extension(picked.name).replaceFirst('.', '').toLowerCase();
+    if (!allowed.contains(ext)) {
+      throw const FormatException(
+        'Format tidak disokong. Pilih .mcaddon, .mcpack, .mcworld, .zip, atau .jar.',
+      );
+    }
 
     final dir = await downloadsDir();
     final safeName = _safeFileName(picked.name);
