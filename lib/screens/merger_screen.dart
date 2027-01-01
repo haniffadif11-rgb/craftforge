@@ -314,10 +314,39 @@ class _MergerScreenState extends State<MergerScreen> {
                           borderRadius: BorderRadius.circular(11),
                         ),
                       ),
-                      onPressed: () => s.downloadService.shareOrOpenFile(
-                        report.outputPath,
-                        subject: report.outputName,
-                      ),
+                      onPressed: () async {
+                        try {
+                          if (report.edition == MinecraftEdition.java) {
+                            await s.downloadService.shareOrOpenFile(
+                              report.outputPath,
+                              subject: report.outputName,
+                            );
+                          } else {
+                            await s.downloadService.openInMinecraft(
+                              report.outputPath,
+                              fileName: report.outputName,
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('$e'),
+                                action: report.edition == MinecraftEdition.bedrock
+                                    ? SnackBarAction(
+                                        label: 'Kongsi',
+                                        onPressed: () =>
+                                            s.downloadService.shareOrOpenFile(
+                                          report.outputPath,
+                                          subject: report.outputName,
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                            );
+                          }
+                        }
+                      },
                       child: Text(
                         report.edition == MinecraftEdition.java
                             ? 'Kongsi ${report.outputName}'

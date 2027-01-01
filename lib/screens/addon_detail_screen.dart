@@ -152,10 +152,18 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                 Padding(
                                   padding: const EdgeInsets.only(right: 6),
                                   child: GestureDetector(
-                                    onTap: () => launchUrl(
-                                      Uri.parse(item.webUrl!),
-                                      mode: LaunchMode.externalApplication,
-                                    ),
+                                    onTap: () {
+                                      final uri = Uri.tryParse(item.webUrl!);
+                                      if (uri == null ||
+                                          uri.scheme != 'https' ||
+                                          uri.host.isEmpty) {
+                                        return;
+                                      }
+                                      launchUrl(
+                                        uri,
+                                        mode: LaunchMode.externalApplication,
+                                      );
+                                    },
                                     child: Container(
                                       padding: const EdgeInsets.all(5),
                                       decoration: BoxDecoration(
@@ -597,7 +605,25 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                     ),
                   ),
                   onPressed: isDone
-                      ? () => s.shareDownload(rec)
+                      ? () async {
+                          try {
+                            await s.openInMinecraft(rec);
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('$e'),
+                                  action: item.edition == MinecraftEdition.bedrock
+                                      ? SnackBarAction(
+                                          label: 'Kongsi',
+                                          onPressed: () => s.shareDownload(rec),
+                                        )
+                                      : null,
+                                ),
+                              );
+                            }
+                          }
+                        }
                       : () async {
                           try {
                             final res = await s.startDownload(item, activeFile);

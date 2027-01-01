@@ -3,16 +3,52 @@ const MAX_ATTEMPTS = 5;
 const RESEND_COOLDOWN_MS = 45 * 1000;
 const GMAIL_RE = /^[a-z0-9._%+-]+@gmail\.com$/;
 const PBKDF2_ITERATIONS = 100_000;
+const ALLOWED_CATEGORIES = new Set([
+  'Muat Turun',
+  'Gabung',
+  'Log Masuk',
+  'Paparan',
+  'Lain-lain',
+]);
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX_REQ = 20;
 
-const CORS_HEADERS = {
+const SECURITY_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store',
 };
 
 // Fallback in-memory stores when OTP_KV binding is not yet attached.
 const memoryOtpStore = new Map();
 const memoryUserStore = new Map();
+const ipRateStore = new Map();
+
+function checkRateLimit(request) {
+  const ip =
+    request.headers.get('CF-Connecting-IP') ||
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    'unknown';
+  const now = Date.now();
+  const entry = ipRateStore.get(ip);
+  if (!entry || now > entry.resetAt) {
+    ipRateStore.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= RATE_LIMIT_MAX_REQ) {
+    return false;
+  }
+  entry.count += 1;
+  return true;
+}
+
+function stripControlChars(s) {
+  return String(s || '').replace(/[\r\n\x00-\x1f\x7f]/g, ' ').trim();
+}
 
 function encoder() {
   return new TextEncoder();
@@ -101,14 +137,14 @@ function jsonResponse(status, payload) {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      ...CORS_HEADERS,
+      ...SECURITY_HEADERS,
     },
   });
 }
 
 async function readJson(request) {
   const text = await request.text();
-  if (text.length > 16_384) {
+  if (encoder().encode(text).length > 16_384) {
     throw new Error('Payload terlalu besar.');
   }
   if (!text) return {};
@@ -124,7 +160,8 @@ function escapeHtml(s) {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 async function getUserRecord(env, email) {
@@ -173,13 +210,14 @@ async function sendResendEmail(env, { to, subject, html }) {
     throw new Error('RESEND_API_KEY belum dikonfigurasi pada Worker Secret.');
   }
   const from = env.EMAIL_FROM || 'Modra <onboarding@resend.dev>';
+  const safeSubject = stripControlChars(subject).slice(0, 180);
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ from, to: [to], subject, html }),
+    body: JSON.stringify({ from, to: [to], subject: safeSubject, html }),
   });
   if (!res.ok) {
     const txt = await res.text();
@@ -196,8 +234,8 @@ async function handleRequestOtp(request, env) {
     if (!GMAIL_RE.test(norm)) {
       return jsonResponse(400, { error: 'Sila guna alamat e-mel @gmail.com yang sah.' });
     }
-    if (pass.length < 6) {
-      return jsonResponse(400, { error: 'Kata laluan mestilah sekurang-kurangnya 6 aksara.' });
+    if (pass.length < 6 || pass.length > 128) {
+      return jsonResponse(400, { error: 'Kata laluan mestilah antara 6 hingga 128 aksara.' });
     }
 
     const existingPass = await getUserRecord(env, norm);
@@ -302,31 +340,40 @@ async function handleBugReport(request, env) {
       title = '',
       reason = '',
       attachmentNames = [],
-      appVersion = '1.0.4',
+      appVersion = '1.0.6',
       displayMode = 'oled',
     } = await readJson(request);
 
-    const safeTitle = String(title).trim().slice(0, 160);
+    const safeCategory = ALLOWED_CATEGORIES.has(String(category))
+      ? String(category)
+      : 'Lain-lain';
+    const safeTitle = stripControlChars(title).slice(0, 160);
     const safeReason = String(reason).trim().slice(0, 3000);
     if (!safeTitle || safeReason.length < 5) {
       return jsonResponse(400, { error: 'Tajuk dan penerangan laporan diperlukan.' });
     }
 
     const adminEmail = env.ADMIN_REPORT_EMAIL || 'haniffadif11@gmail.com';
+    const safeAttachments = Array.isArray(attachmentNames)
+      ? attachmentNames
+          .slice(0, 3)
+          .map((n) => stripControlChars(n).slice(0, 255))
+          .filter(Boolean)
+      : [];
     const filesText =
-      Array.isArray(attachmentNames) && attachmentNames.length > 0
-        ? attachmentNames.map((n) => escapeHtml(n)).join(', ')
+      safeAttachments.length > 0
+        ? safeAttachments.map((n) => escapeHtml(n)).join(', ')
         : 'Tiada lampiran';
 
     const html = `
       <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:auto;padding:24px;background:#0a0a0c;color:#f5f5f7;border-radius:16px;border:1px solid #27272a;">
-        <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#a1a1aa;text-transform:uppercase;">Laporan Masalah • Modra v${escapeHtml(appVersion)}</div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#a1a1aa;text-transform:uppercase;">Laporan Masalah • Modra v${escapeHtml(stripControlChars(appVersion).slice(0, 32))}</div>
         <h2 style="margin:8px 0 12px;font-size:20px;">${escapeHtml(safeTitle)}</h2>
         <p style="margin:0 0 14px;color:#d4d4d8;font-size:14px;line-height:1.5;white-space:pre-wrap;">${escapeHtml(safeReason)}</p>
         <table style="width:100%;font-size:13px;color:#a1a1aa;border-top:1px solid #27272a;padding-top:12px;">
-          <tr><td style="padding:4px 0;"><strong>Kategori</strong></td><td style="text-align:right;color:#f5f5f7;">${escapeHtml(category)}</td></tr>
-          <tr><td style="padding:4px 0;"><strong>Pelapor</strong></td><td style="text-align:right;color:#f5f5f7;">${escapeHtml(reporterName)}</td></tr>
-          <tr><td style="padding:4px 0;"><strong>Mod Paparan</strong></td><td style="text-align:right;color:#f5f5f7;">${escapeHtml(displayMode)}</td></tr>
+          <tr><td style="padding:4px 0;"><strong>Kategori</strong></td><td style="text-align:right;color:#f5f5f7;">${escapeHtml(safeCategory)}</td></tr>
+          <tr><td style="padding:4px 0;"><strong>Pelapor</strong></td><td style="text-align:right;color:#f5f5f7;">${escapeHtml(stripControlChars(reporterName).slice(0, 100))}</td></tr>
+          <tr><td style="padding:4px 0;"><strong>Mod Paparan</strong></td><td style="text-align:right;color:#f5f5f7;">${escapeHtml(stripControlChars(displayMode).slice(0, 16))}</td></tr>
           <tr><td style="padding:4px 0;"><strong>Lampiran</strong></td><td style="text-align:right;color:#f5f5f7;">${filesText}</td></tr>
         </table>
       </div>
@@ -334,7 +381,7 @@ async function handleBugReport(request, env) {
 
     await sendResendEmail(env, {
       to: adminEmail,
-      subject: `[Modra Bug] ${category}: ${safeTitle}`,
+      subject: `[Modra Bug] ${safeCategory}: ${safeTitle}`,
       html,
     });
 
@@ -348,7 +395,7 @@ async function handleBugReport(request, env) {
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+      return new Response(null, { status: 204, headers: SECURITY_HEADERS });
     }
 
     const url = new URL(request.url);
@@ -360,6 +407,11 @@ export default {
         hasKv: Boolean(env.OTP_KV),
       });
     }
+
+    if (request.method === 'POST' && !checkRateLimit(request)) {
+      return jsonResponse(429, { error: 'Terlalu banyak permintaan. Sila cuba sebentar lagi.' });
+    }
+
     if (request.method === 'POST' && url.pathname === '/auth/gmail/request-otp') {
       return handleRequestOtp(request, env);
     }

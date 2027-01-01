@@ -68,6 +68,9 @@ class _MergeOutput {
 class AddonMergerService {
   AddonMergerService._();
 
+  static const int _maxArchiveEntries = 10000;
+  static const int _maxTotalUncompressedBytes = 250 * 1024 * 1024;
+
   static Future<MergeReport> mergeRecords({
     required List<DownloadRecord> records,
     required MergeMode mode,
@@ -202,6 +205,7 @@ class AddonMergerService {
     final conflicts = <String>[];
     final warnings = <String>[];
     final usedFolders = <String>{};
+    var totalBytes = 0;
 
     for (final input in req.inputs) {
       Archive decoded;
@@ -238,22 +242,59 @@ class AddonMergerService {
             final inner = ZipDecoder().decodeBytes(np.content);
             for (final f in inner.files) {
               if (!f.isFile) continue;
-              final norm = f.name.replaceAll('\\', '/');
+              final norm = _sanitizeArchivePath(f.name);
+              if (norm == null) {
+                warnings.add('Laluan tidak selamat dilangkau: ${f.name}');
+                continue;
+              }
+              if (out.files.length >= _maxArchiveEntries) {
+                throw const MergeException(
+                  'Arkib terlalu besar (had maksimum $_maxArchiveEntries fail).',
+                );
+              }
               final bytes = Uint8List.fromList(f.content);
+              totalBytes += bytes.length;
+              if (totalBytes > _maxTotalUncompressedBytes) {
+                throw const MergeException(
+                  'Jumlah saiz kandungan melebihi had keselamatan (250 MB).',
+                );
+              }
               out.addFile(ArchiveFile('$targetFolder/$norm', bytes.length, bytes));
             }
-          } catch (_) {
+          } catch (e) {
+            if (e is MergeException) rethrow;
             final bytes = Uint8List.fromList(np.content);
+            totalBytes += bytes.length;
+            if (totalBytes > _maxTotalUncompressedBytes) {
+              throw const MergeException(
+                'Jumlah saiz kandungan melebihi had keselamatan (250 MB).',
+              );
+            }
             out.addFile(
-              ArchiveFile('${folder}_${p.basename(np.name)}', bytes.length, bytes),
+              ArchiveFile('${folder}_${_sanitizeBaseName(p.basenameWithoutExtension(np.name))}.mcpack', bytes.length, bytes),
             );
           }
         }
       } else {
         for (final f in decoded.files) {
           if (!f.isFile) continue;
-          final norm = f.name.replaceAll('\\', '/');
+          final norm = _sanitizeArchivePath(f.name);
+          if (norm == null) {
+            warnings.add('Laluan tidak selamat dilangkau: ${f.name}');
+            continue;
+          }
+          if (out.files.length >= _maxArchiveEntries) {
+            throw const MergeException(
+              'Arkib terlalu besar (had maksimum $_maxArchiveEntries fail).',
+            );
+          }
           final bytes = Uint8List.fromList(f.content);
+          totalBytes += bytes.length;
+          if (totalBytes > _maxTotalUncompressedBytes) {
+            throw const MergeException(
+              'Jumlah saiz kandungan melebihi had keselamatan (250 MB).',
+            );
+          }
           out.addFile(ArchiveFile('$folder/$norm', bytes.length, bytes));
         }
       }
@@ -277,6 +318,7 @@ class AddonMergerService {
     final warnings = <String>[];
     final bpLang = <String, Map<String, String>>{};
     final rpLang = <String, Map<String, String>>{};
+    var totalBytes = 0;
 
     void collectPack(Archive archive, String sourceLabel) {
       final isNested = archive.files.any(
@@ -340,12 +382,27 @@ class AddonMergerService {
 
         for (final f in archive.files) {
           if (!f.isFile) continue;
-          final norm = f.name.replaceAll('\\', '/');
+          final norm = _sanitizeArchivePath(f.name);
+          if (norm == null) {
+            warnings.add('Laluan tidak selamat dilangkau: ${f.name}');
+            continue;
+          }
           if (!norm.startsWith(rootPrefix)) continue;
           final rel = norm.substring(rootPrefix.length);
           if (rel.isEmpty || rel.toLowerCase() == 'manifest.json') continue;
+          if (bpFiles.length + rpFiles.length >= _maxArchiveEntries) {
+            throw const MergeException(
+              'Arkib terlalu besar (had maksimum $_maxArchiveEntries fail).',
+            );
+          }
 
           final content = Uint8List.fromList(f.content);
+          totalBytes += content.length;
+          if (totalBytes > _maxTotalUncompressedBytes) {
+            throw const MergeException(
+              'Jumlah saiz kandungan melebihi had keselamatan (250 MB).',
+            );
+          }
           if (rel.toLowerCase().endsWith('.lang')) {
             final map = langMap.putIfAbsent(rel, () => <String, String>{});
             final lines = utf8.decode(content, allowMalformed: true).split('\n');
@@ -584,10 +641,17 @@ class AddonMergerService {
     final conflicts = <String>[];
     final warnings = <String>[];
     var packFormat = 34;
+    var totalBytes = 0;
 
     for (final input in req.inputs) {
       if (input.name.toLowerCase().endsWith('.jar')) {
-        final safe = p.basename(input.name);
+        final safe = _sanitizeBaseName(p.basenameWithoutExtension(input.name)) + '.jar';
+        totalBytes += input.bytes.length;
+        if (totalBytes > _maxTotalUncompressedBytes) {
+          throw const MergeException(
+            'Jumlah saiz kandungan melebihi had keselamatan (250 MB).',
+          );
+        }
         mergedFiles['mods/$safe'] = input.bytes;
         warnings.add(
           'Mod bytecode "$safe" tidak diubah; dimasukkan ke folder mods/.',
@@ -605,7 +669,11 @@ class AddonMergerService {
 
       for (final f in decoded.files) {
         if (!f.isFile) continue;
-        final norm = f.name.replaceAll('\\', '/');
+        final norm = _sanitizeArchivePath(f.name);
+        if (norm == null) {
+          warnings.add('Laluan tidak selamat dilangkau: ${f.name}');
+          continue;
+        }
         if (norm == 'pack.mcmeta') {
           final json = ManifestParser.safeDecodeJsonc(
             utf8.decode(f.content, allowMalformed: true),
@@ -614,7 +682,18 @@ class AddonMergerService {
           if (pf is int && pf > packFormat) packFormat = pf;
           continue;
         }
+        if (mergedFiles.length >= _maxArchiveEntries) {
+          throw const MergeException(
+            'Arkib terlalu besar (had maksimum $_maxArchiveEntries fail).',
+          );
+        }
         final bytes = Uint8List.fromList(f.content);
+        totalBytes += bytes.length;
+        if (totalBytes > _maxTotalUncompressedBytes) {
+          throw const MergeException(
+            'Jumlah saiz kandungan melebihi had keselamatan (250 MB).',
+          );
+        }
         if (mergedFiles.containsKey(norm)) {
           if (norm.toLowerCase().endsWith('.json')) {
             final a = ManifestParser.safeDecodeJsonc(
@@ -706,5 +785,23 @@ class AddonMergerService {
   static String _sanitizeBaseName(String raw) {
     final cleaned = raw.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
     return cleaned.isEmpty ? 'Modra_Merged' : cleaned;
+  }
+
+  /// Normalizes a zip entry path and rejects Zip-Slip traversal attempts
+  /// (`..`, leading `/`, Windows drive letters, or null bytes).
+  static String? _sanitizeArchivePath(String raw) {
+    if (raw.contains('\u0000')) return null;
+    final normalized = raw.replaceAll('\\', '/').trim();
+    if (normalized.isEmpty || normalized.startsWith('/')) return null;
+    if (RegExp(r'^[a-zA-Z]:').hasMatch(normalized)) return null;
+
+    final segments = <String>[];
+    for (final seg in normalized.split('/')) {
+      if (seg.isEmpty || seg == '.') continue;
+      if (seg == '..') return null;
+      segments.add(seg);
+    }
+    if (segments.isEmpty) return null;
+    return segments.join('/');
   }
 }

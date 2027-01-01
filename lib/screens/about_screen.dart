@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../providers/app_state.dart';
+import '../services/app_updater_service.dart';
 import '../widgets/ios_settings_widgets.dart';
 import 'bug_report_screen.dart';
 
@@ -58,8 +59,14 @@ class _AboutScreenState extends State<AboutScreen> {
     super.dispose();
   }
 
-  Future<void> _openUrl(String url) async {
-    final uri = Uri.parse(url);
+  Future<void> _openUrl(String url, {bool requireGithubHost = false}) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return;
+    if (requireGithubHost &&
+        uri.host != 'github.com' &&
+        !uri.host.endsWith('.github.com')) {
+      return;
+    }
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -69,17 +76,7 @@ class _AboutScreenState extends State<AboutScreen> {
     final p = widget.state.palette;
 
     try {
-      final res = await Dio().get<Map<String, dynamic>>(
-        'https://api.github.com/repos/haniffadif11-rgb/craftforge/releases/latest',
-        options: Options(headers: const {'Accept': 'application/vnd.github+json'}),
-      );
-      final tag = (res.data?['tag_name'] as String?) ?? '';
-      final url = (res.data?['html_url'] as String?) ??
-          'https://github.com/haniffadif11-rgb/craftforge/releases';
-      final latestClean = tag.replaceFirst(RegExp(r'^v'), '').trim();
-      final isNewer =
-          latestClean.isNotEmpty && _compareVersions(latestClean, AppConstants.appVersion) > 0;
-
+      final update = await AppUpdaterService.checkForUpdate();
       if (!mounted) return;
       showDialog<void>(
         context: context,
@@ -90,12 +87,12 @@ class _AboutScreenState extends State<AboutScreen> {
             side: BorderSide(color: p.lineStrong),
           ),
           title: Text(
-            isNewer ? 'Versi Baharu Tersedia!' : 'Sudah Terkini',
+            update != null ? 'Versi Baharu Tersedia!' : 'Sudah Terkini',
             style: TextStyle(color: p.fg, fontWeight: FontWeight.w800),
           ),
           content: Text(
-            isNewer
-                ? 'Modra v$latestClean tersedia di GitHub Releases (versi anda: v${AppConstants.appVersion}).'
+            update != null
+                ? 'Modra v${update.version} sedia dikemas kini terus di dalam aplikasi (versi anda: v${AppConstants.appVersion}).'
                 : 'Anda sedang menggunakan versi terbaru (Modra v${AppConstants.appVersion}).',
             style: TextStyle(color: p.fg2, fontSize: 13.5),
           ),
@@ -104,7 +101,7 @@ class _AboutScreenState extends State<AboutScreen> {
               onPressed: () => Navigator.of(ctx).pop(),
               child: Text('Tutup', style: TextStyle(color: p.fg2)),
             ),
-            if (isNewer)
+            if (update != null)
               FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: p.accent,
@@ -112,18 +109,22 @@ class _AboutScreenState extends State<AboutScreen> {
                 ),
                 onPressed: () {
                   Navigator.of(ctx).pop();
-                  _openUrl(url);
+                  _startInAppUpdate(update);
                 },
-                child: const Text('Muat Turun'),
+                child: const Text('Kemas Kini'),
               ),
           ],
         ),
       );
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Gagal menyemak kemas kini. Sila semak internet anda.'),
+        SnackBar(
+          content: Text(
+            e is AppUpdateException
+                ? e.message
+                : 'Gagal menyemak kemas kini. Sila semak internet anda.',
+          ),
         ),
       );
     } finally {
@@ -131,15 +132,176 @@ class _AboutScreenState extends State<AboutScreen> {
     }
   }
 
-  int _compareVersions(String a, String b) {
-    final pa = a.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    final pb = b.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    for (var i = 0; i < 3; i++) {
-      final va = i < pa.length ? pa[i] : 0;
-      final vb = i < pb.length ? pb[i] : 0;
-      if (va != vb) return va.compareTo(vb);
-    }
-    return 0;
+  Future<void> _startInAppUpdate(AppUpdateInfo info) async {
+    final p = widget.state.palette;
+    final cancelToken = CancelToken();
+    var received = 0;
+    var total = info.sizeBytes;
+    var statusText = 'Memuat turun Modra v${info.version}...';
+    var started = false;
+    var finished = false;
+    var failed = false;
+    String? errorMsg;
+    String? downloadedApkPath;
+
+    if (!mounted) return;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dlgCtx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            if (!started) {
+              started = true;
+              Future.microtask(() async {
+                try {
+                  final apkPath = await AppUpdaterService.downloadAndVerifyApk(
+                    info: info,
+                    cancelToken: cancelToken,
+                    onProgress: (r, t) {
+                      if (!dlgCtx.mounted) return;
+                      setModalState(() {
+                        received = r;
+                        total = t;
+                        if (t > 0 && r >= t) {
+                          statusText = 'Mengesahkan SHA-256...';
+                        }
+                      });
+                    },
+                  );
+                  downloadedApkPath = apkPath;
+                  finished = true;
+                  if (!dlgCtx.mounted) return;
+                  final allowed = await AppUpdaterService.canInstallPackages();
+                  if (!allowed) {
+                    setModalState(() {
+                      statusText =
+                          'APK disahkan! Benarkan Modra memasang kemas kini dalam Tetapan.';
+                    });
+                    return;
+                  }
+                  Navigator.of(dlgCtx).pop();
+                  await AppUpdaterService.installApk(apkPath);
+                } on DioException catch (e) {
+                  if (CancelToken.isCancel(e)) {
+                    if (dlgCtx.mounted) Navigator.of(dlgCtx).pop();
+                    return;
+                  }
+                  failed = true;
+                  errorMsg = 'Muat turun gagal. Sila cuba lagi.';
+                  if (dlgCtx.mounted) setModalState(() {});
+                } catch (e) {
+                  failed = true;
+                  errorMsg = e.toString();
+                  if (dlgCtx.mounted) setModalState(() {});
+                }
+              });
+            }
+
+            final ratio = total > 0 ? (received / total).clamp(0.0, 1.0) : null;
+            final pct = ratio != null ? '${(ratio * 100).round()}%' : '';
+            final mbReceived = (received / (1024 * 1024)).toStringAsFixed(1);
+            final mbTotal = total > 0
+                ? ' / ${(total / (1024 * 1024)).toStringAsFixed(1)} MB'
+                : ' MB';
+
+            return AlertDialog(
+              backgroundColor: p.card,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: p.lineStrong),
+              ),
+              title: Text(
+                failed
+                    ? 'Kemas Kini Gagal'
+                    : (finished ? 'Sedia Dipasang' : 'Mengemas Kini Modra'),
+                style: TextStyle(color: p.fg, fontWeight: FontWeight.w800),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    failed ? (errorMsg ?? 'Ralat tidak diketahui.') : statusText,
+                    style: TextStyle(color: p.fg2, fontSize: 13.5),
+                  ),
+                  if (!failed && !finished) ...[
+                    const SizedBox(height: 14),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: ratio,
+                        minHeight: 7,
+                        backgroundColor: p.line,
+                        color: p.accent,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '$mbReceived$mbTotal',
+                          style: TextStyle(color: p.fg3, fontSize: 12),
+                        ),
+                        Text(
+                          pct,
+                          style: TextStyle(
+                            color: p.fg,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                if (!finished || failed)
+                  TextButton(
+                    onPressed: () {
+                      if (!finished && !failed && !cancelToken.isCancelled) {
+                        cancelToken.cancel();
+                      } else {
+                        Navigator.of(dlgCtx).pop();
+                      }
+                    },
+                    child: Text(
+                      failed ? 'Tutup' : 'Batal',
+                      style: TextStyle(color: p.fg2),
+                    ),
+                  ),
+                if (finished && downloadedApkPath != null) ...[
+                  TextButton(
+                    onPressed: () => Navigator.of(dlgCtx).pop(),
+                    child: Text('Nanti', style: TextStyle(color: p.fg2)),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: p.accent,
+                      foregroundColor: p.onAccent,
+                    ),
+                    onPressed: () async {
+                      final allowed =
+                          await AppUpdaterService.canInstallPackages();
+                      if (!allowed) {
+                        await AppUpdaterService.openInstallPermissionSettings();
+                        return;
+                      }
+                      if (dlgCtx.mounted) Navigator.of(dlgCtx).pop();
+                      await AppUpdaterService.installApk(downloadedApkPath!);
+                    },
+                    child: const Text('Buka Tetapan / Pasang'),
+                  ),
+                ],
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   @override

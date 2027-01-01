@@ -83,16 +83,29 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   onPressed: () async {
                     Navigator.of(ctx).pop();
                     try {
-                      await s.shareDownload(rec);
+                      await s.openInMinecraft(rec);
                     } catch (e) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Gagal membuka fail: $e')),
+                          SnackBar(
+                            content: Text('$e'),
+                            action: rec.edition == MinecraftEdition.bedrock
+                                ? SnackBarAction(
+                                    label: 'Kongsi',
+                                    onPressed: () => s.shareDownload(rec),
+                                  )
+                                : null,
+                          ),
                         );
                       }
                     }
                   },
-                  icon: const Icon(Icons.ios_share_rounded, size: 18),
+                  icon: Icon(
+                    rec.edition == MinecraftEdition.java
+                        ? Icons.ios_share_rounded
+                        : Icons.open_in_new_rounded,
+                    size: 18,
+                  ),
                   label: Text(
                     rec.edition == MinecraftEdition.java
                         ? 'Kongsi .jar / .zip'
@@ -100,6 +113,42 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
+                if (rec.edition == MinecraftEdition.bedrock) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: p.lineStrong),
+                      minimumSize: const Size.fromHeight(44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                    onPressed: () async {
+                      Navigator.of(ctx).pop();
+                      try {
+                        await s.shareDownload(rec);
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Gagal berkongsi fail: $e')),
+                          );
+                        }
+                      }
+                    },
+                    icon: Icon(
+                      Icons.ios_share_rounded,
+                      size: 17,
+                      color: p.fg,
+                    ),
+                    label: Text(
+                      'Kongsi Fail',
+                      style: TextStyle(
+                        color: p.fg,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(

@@ -432,6 +432,16 @@ class AppState extends ChangeNotifier {
     return rec;
   }
 
+  Future<void> openInMinecraft(DownloadRecord record) {
+    if (record.edition == MinecraftEdition.java) {
+      return shareDownload(record);
+    }
+    return downloadService.openInMinecraft(
+      record.localPath,
+      fileName: record.fileName,
+    );
+  }
+
   Future<void> shareDownload(DownloadRecord record) {
     return downloadService.shareOrOpenFile(
       record.localPath,

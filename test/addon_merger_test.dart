@@ -89,5 +89,30 @@ void main() {
       expect(report.edition, MinecraftEdition.java);
       expect(report.fileCount, 3); // 2 mods + craftforge_manifest.json
     });
+
+    test('blocks Zip-Slip traversal paths during Bedrock bundle merge', () {
+      final evil = _zipOf({
+        'manifest.json': '{"header":{"name":"Safe"},"modules":[{"type":"data"}]}',
+        '../../evil.txt': 'pwned',
+        '/absolute/secret.txt': 'nope',
+        'items/good.json': '{"ok":true}',
+      });
+      final clean = _zipOf({
+        'manifest.json': '{"header":{"name":"Clean"},"modules":[{"type":"data"}]}',
+      });
+
+      final report = AddonMergerService.mergeBytesForTest(
+        inputs: [
+          (name: 'evil.mcpack', bytes: evil, edition: MinecraftEdition.bedrock),
+          (name: 'clean.mcpack', bytes: clean, edition: MinecraftEdition.bedrock),
+        ],
+        mode: MergeMode.bundle,
+        resolution: ConflictResolution.keepLast,
+        baseOutputName: 'SafePack',
+      );
+
+      expect(report.warnings.length, greaterThanOrEqualTo(2));
+      expect(report.fileCount, 3); // manifest + items/good.json + clean manifest
+    });
   });
 }

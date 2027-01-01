@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -12,6 +13,16 @@ import '../models/app_models.dart';
 import 'curseforge_service.dart';
 import 'download_notification_service.dart';
 import 'manifest_parser.dart';
+
+class MinecraftLaunchException implements Exception {
+  final String code;
+  final String message;
+
+  const MinecraftLaunchException({required this.code, required this.message});
+
+  @override
+  String toString() => message;
+}
 
 class DownloadService {
   final CurseForgeService _curseForge;
@@ -299,6 +310,35 @@ class DownloadService {
       createdAt: DateTime.now(),
       packSummary: info.summary,
     );
+  }
+
+  static const MethodChannel _mcChannel =
+      MethodChannel('com.craftforge/minecraft_launcher');
+
+  /// Opens a Bedrock addon/pack/world directly inside Minecraft Bedrock
+  /// without displaying the Android share sheet chooser.
+  Future<void> openInMinecraft(String filePath, {String? fileName}) async {
+    final f = File(filePath);
+    if (!await f.exists()) {
+      throw const FileSystemException(
+        'Fail tidak lagi wujud pada storan peranti.',
+      );
+    }
+    if (!Platform.isAndroid) {
+      await Share.shareXFiles([XFile(filePath)], subject: fileName);
+      return;
+    }
+    try {
+      await _mcChannel.invokeMethod<String>('openInMinecraft', {
+        'filePath': filePath,
+        'fileName': fileName ?? p.basename(filePath),
+      });
+    } on PlatformException catch (e) {
+      throw MinecraftLaunchException(
+        code: e.code,
+        message: e.message ?? 'Gagal membuka Minecraft terus.',
+      );
+    }
   }
 
   Future<void> shareOrOpenFile(String filePath, {String? subject}) async {
