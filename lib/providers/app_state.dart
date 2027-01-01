@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -8,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_theme.dart';
 import '../core/constants.dart';
+import '../core/env_config.dart';
 import '../models/addon_models.dart';
 import '../models/app_models.dart';
 import '../services/addon_merger_service.dart';
@@ -621,6 +623,27 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       // Surface cleanly while preserving local record
       synced = false;
+    }
+
+    // Also notify admin email (haniffadif11@gmail.com) via Resend backend when configured
+    if (EnvConfig.hasOtpBackend) {
+      try {
+        await Dio().post<void>(
+          '${EnvConfig.otpApiBaseUrl}/bug-report',
+          data: {
+            'reporterName': _user?.displayName ?? 'Pengguna',
+            'category': category,
+            'title': title.trim(),
+            'reason': reason.trim(),
+            'attachmentNames': names,
+            'appVersion': AppConstants.appVersion,
+            'displayMode': _displayMode.name,
+          },
+        );
+        synced = true;
+      } catch (_) {
+        // Keep Firestore result intact if email relay is unreachable
+      }
     }
 
     final entry = BugReportEntry(

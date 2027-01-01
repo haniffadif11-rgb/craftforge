@@ -1,0 +1,17 @@
+{
+  "name": "modra-otp-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Backend OTP 6 digit sebenar untuk Modra (@gmail.com) dengan sokongan Resend API dan Firebase Custom Token.",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "nodemailer": "^6.9.16"
+  }
+}
