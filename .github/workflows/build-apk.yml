@@ -67,7 +67,7 @@ jobs:
       - name: Build release APK
         env:
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-          GITHUB_OAUTH_CLIENT_ID: ${{ secrets.GITHUB_OAUTH_CLIENT_ID }}
+          GITHUB_OAUTH_CLIENT_ID: ${{ secrets.GH_OAUTH_CLIENT_ID }}
           DISCORD_OAUTH_CLIENT_ID: ${{ secrets.DISCORD_OAUTH_CLIENT_ID }}
           OAUTH_TOKEN_EXCHANGE_URL: ${{ secrets.OAUTH_TOKEN_EXCHANGE_URL }}
           OTP_API_BASE_URL: ${{ secrets.OTP_API_BASE_URL }}
