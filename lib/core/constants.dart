@@ -2,7 +2,7 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'Modra';
-  static const String appVersion = '1.0.4';
+  static const String appVersion = '1.0.5';
   static const String developerName = '</>Anipp</>';
   static const String developerLocation = 'Malaysia';
 
