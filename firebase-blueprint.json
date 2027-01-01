@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Publicly safe non-PII user record linked to Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "photoUrl": { "type": "string", "maxLength": 1024 },
+        "provider": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "description": "Firestore server timestamp" },
+        "updatedAt": { "type": "string", "description": "Firestore server timestamp" }
+      },
+      "required": ["uid", "displayName", "provider", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "User Private Data",
+      "description": "Owner-only private profile metadata including email and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 320 },
+        "themeMode": { "type": "string", "maxLength": 16 },
+        "accentStyle": { "type": "string", "maxLength": 16 },
+        "updatedAt": { "type": "string", "description": "Firestore server timestamp" }
+      },
+      "required": ["uid", "themeMode", "accentStyle", "updatedAt"]
+    },
+    "MergeHistory": {
+      "title": "Merge History Record",
+      "description": "Per-user append/delete history of merged Minecraft Bedrock and Java packs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "outputName": { "type": "string", "maxLength": 180 },
+        "edition": { "type": "string", "maxLength": 16 },
+        "mode": { "type": "string", "maxLength": 24 },
+        "packCount": { "type": "number" },
+        "fileCount": { "type": "number" },
+        "sizeBytes": { "type": "number" },
+        "createdAt": { "type": "string", "description": "Firestore server timestamp" }
+      },
+      "required": ["ownerId", "outputName", "edition", "mode", "packCount", "fileCount", "sizeBytes", "createdAt"]
+    },
+    "BugReport": {
+      "title": "Bug Report",
+      "description": "User-submitted bug report read and triaged by the CraftForge Admin App.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "reporterName": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 160 },
+        "reason": { "type": "string", "maxLength": 3000 },
+        "attachmentNames": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "type": "string", "maxLength": 255 }
+        },
+        "appVersion": { "type": "string", "maxLength": 32 },
+        "displayMode": { "type": "string", "maxLength": 16 },
+        "status": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "description": "Firestore server timestamp" },
+        "updatedAt": { "type": "string", "description": "Firestore server timestamp" }
+      },
+      "required": ["ownerId", "reporterName", "category", "title", "reason", "attachmentNames", "appVersion", "displayMode", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "UserProfile", "description": "Single-doc get by owner/admin, list by admin only." },
+    "/users_private/{userId}": { "schema": "UserPrivate", "description": "Single-doc get by owner only, list disabled." },
+    "/merge_history/{recordId}": { "schema": "MergeHistory", "description": "Append-only per-user merge history." },
+    "/bug_reports/{reportId}": { "schema": "BugReport", "description": "Bug reports for future Admin App triage." }
+  }
+}

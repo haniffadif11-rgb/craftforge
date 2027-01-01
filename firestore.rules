@@ -1,0 +1,184 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - users/{userId}: uid (string, immutable), displayName (string <= 100), photoUrl (https string <= 1024, optional), provider (string <= 32, immutable), role ('user', immutable), createdAt (server timestamp, immutable), updatedAt (server timestamp)
+// - users_private/{userId}: uid (string, immutable), email (string <= 320, optional), themeMode ('oled'|'light'), accentStyle ('mono'|'emerald'), updatedAt (server timestamp)
+// - merge_history/{recordId}: ownerId (string, immutable), outputName (string <= 180), edition ('bedrock'|'java'), mode ('bundle'|'smart'), packCount (int 2..100), fileCount (int 0..50000), sizeBytes (int >= 0), createdAt (server timestamp, immutable)
+// - bug_reports/{reportId}: ownerId (string, immutable), reporterName (string <= 100), category (enum), title (string <= 160), reason (string <= 3000), attachmentNames (list <= 3 of non-empty string <= 255), appVersion (string <= 32), displayMode ('oled'|'light'), status ('menunggu'|'disemak'|'selesai'), createdAt (server timestamp, immutable), updatedAt (server timestamp)
+//
+// Access Matrix:
+// - users/{userId}: get: owner or admin; list: admin only; create: owner (role == 'user', server timestamps); update: owner (immutable uid, role, provider, createdAt); delete: owner or admin
+// - users_private/{userId}: get: owner only; list: denied; create/update: owner (immutable uid, server timestamp); delete: owner only
+// - merge_history/{recordId}: get/list: owner or admin; create: owner (server timestamp); update: denied (append/delete-only); delete: owner or admin
+// - bug_reports/{reportId}: get/list: owner or admin; create: owner (status == 'menunggu', server timestamps); update: admin (status, updatedAt) or owner while status == 'menunggu' (title, reason, category, updatedAt); delete: owner or admin
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.get('email', '') == 'haniffadif11@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 320
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$");
+    }
+
+    function isValidHttpsUrl(url) {
+      return url is string
+        && url.size() <= 1024
+        && (url == '' || url.matches("^https://.*"));
+    }
+
+    function isValidAttachmentName(name) {
+      return name is string && name.size() > 0 && name.size() <= 255;
+    }
+
+    function isValidAttachmentNames(names) {
+      return names is list
+        && names.size() <= 3
+        && (names.size() < 1 || isValidAttachmentName(names[0]))
+        && (names.size() < 2 || isValidAttachmentName(names[1]))
+        && (names.size() < 3 || isValidAttachmentName(names[2]));
+    }
+
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'displayName', 'provider', 'role', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields(['uid', 'displayName', 'photoUrl', 'provider', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 100
+        && (!('photoUrl' in data) || isValidHttpsUrl(data.photoUrl))
+        && data.provider is string && data.provider.size() > 0 && data.provider.size() <= 32
+        && data.role is string && data.role in ['user']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return hasRequiredFields(['uid', 'themeMode', 'accentStyle', 'updatedAt'])
+        && hasOnlyAllowedFields(['uid', 'email', 'themeMode', 'accentStyle', 'updatedAt'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && (!('email' in data) || data.email == '' || isValidEmail(data.email))
+        && data.themeMode is string && data.themeMode in ['oled', 'light']
+        && data.accentStyle is string && data.accentStyle in ['mono', 'emerald']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMergeHistory(data) {
+      return hasRequiredFields(['ownerId', 'outputName', 'edition', 'mode', 'packCount', 'fileCount', 'sizeBytes', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'outputName', 'edition', 'mode', 'packCount', 'fileCount', 'sizeBytes', 'createdAt'])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.outputName is string && data.outputName.size() > 0 && data.outputName.size() <= 180
+        && data.edition is string && data.edition in ['bedrock', 'java']
+        && data.mode is string && data.mode in ['bundle', 'smart']
+        && data.packCount is int && data.packCount >= 2 && data.packCount <= 100
+        && data.fileCount is int && data.fileCount >= 0 && data.fileCount <= 50000
+        && data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 2147483647
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBugReport(data) {
+      return hasRequiredFields(['ownerId', 'reporterName', 'category', 'title', 'reason', 'attachmentNames', 'appVersion', 'displayMode', 'status', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields(['ownerId', 'reporterName', 'category', 'title', 'reason', 'attachmentNames', 'appVersion', 'displayMode', 'status', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.reporterName is string && data.reporterName.size() > 0 && data.reporterName.size() <= 100
+        && data.category is string && data.category in ['Muat Turun', 'Gabung', 'Log Masuk', 'Paparan', 'Lain-lain']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 160
+        && data.reason is string && data.reason.size() > 0 && data.reason.size() <= 3000
+        && isValidAttachmentNames(data.attachmentNames)
+        && data.appVersion is string && data.appVersion.size() > 0 && data.appVersion.size() <= 32
+        && data.displayMode is string && data.displayMode in ['oled', 'light']
+        && data.status is string && data.status in ['menunggu', 'disemak', 'selesai']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.role == 'user'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidUser(request.resource.data);
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['uid', 'role', 'provider', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidUser(request.resource.data);
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    match /users_private/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.updatedAt == request.time
+        && isValidUserPrivate(request.resource.data);
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['uid'])
+        && request.resource.data.updatedAt == request.time
+        && isValidUserPrivate(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /merge_history/{recordId} {
+      allow get, list: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && isValidMergeHistory(request.resource.data);
+      allow update: if false;
+      allow delete: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /bug_reports/{reportId} {
+      allow get, list: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'menunggu'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidBugReport(request.resource.data);
+      allow update: if isAuthenticated()
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidBugReport(request.resource.data)
+        && (
+          (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+          || (resource.data.ownerId == request.auth.uid
+              && resource.data.status == 'menunggu'
+              && request.resource.data.status == 'menunggu'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'reason', 'category', 'updatedAt']))
+        );
+      allow delete: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
