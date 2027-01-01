@@ -43,6 +43,9 @@ class _OtpScreenState extends State<OtpScreen>
       duration: const Duration(milliseconds: 380),
     );
     _startResendCountdown();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNodes[0].requestFocus();
+    });
   }
 
   void _startResendCountdown() {
@@ -83,10 +86,14 @@ class _OtpScreenState extends State<OtpScreen>
       for (var i = 0; i < 6; i++) {
         _controllers[i].text = i < digitsOnly.length ? digitsOnly[i] : '';
       }
-      final nextIdx = digitsOnly.length.clamp(0, 5);
-      _focusNodes[nextIdx].requestFocus();
-      if (_code.length == 6) _verify();
       setState(() => _error = null);
+      if (_code.length == 6) {
+        FocusScope.of(context).unfocus();
+        _verify();
+      } else {
+        final nextIdx = digitsOnly.length.clamp(0, 5);
+        _focusNodes[nextIdx].requestFocus();
+      }
       return;
     }
 
@@ -94,21 +101,27 @@ class _OtpScreenState extends State<OtpScreen>
     _controllers[idx].selection = TextSelection.fromPosition(
       TextPosition(offset: _controllers[idx].text.length),
     );
+    setState(() => _error = null);
+    if (_code.length == 6) {
+      FocusScope.of(context).unfocus();
+      _verify();
+      return;
+    }
     if (digitsOnly.isNotEmpty && idx < 5) {
       _focusNodes[idx + 1].requestFocus();
     } else if (digitsOnly.isEmpty && idx > 0) {
       _focusNodes[idx - 1].requestFocus();
     }
-    setState(() => _error = null);
-    if (_code.length == 6) _verify();
   }
 
   Future<void> _verify() async {
+    if (_verifying) return;
     final otp = _code;
     if (otp.length != 6) {
       _triggerError('Masukkan lengkap 6 digit kod OTP.');
       return;
     }
+    FocusScope.of(context).unfocus();
     setState(() {
       _verifying = true;
       _error = null;
