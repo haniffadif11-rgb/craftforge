@@ -1,0 +1,14 @@
+name = "modra-otp-backend"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+EMAIL_FROM = "Modra <onboarding@resend.dev>"
+ADMIN_REPORT_EMAIL = "haniffadif11@gmail.com"
+
+# Optional persistent KV binding (free tier: 100k reads/day, 1k writes/day).
+# Once created with `npx wrangler kv namespace create OTP_KV`, uncomment below:
+# [[kv_namespaces]]
+# binding = "OTP_KV"
+# id = "<KV_NAMESPACE_ID>"
