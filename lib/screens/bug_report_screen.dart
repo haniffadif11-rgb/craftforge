@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/constants.dart';
+import '../models/app_models.dart';
 import '../providers/app_state.dart';
 
+/// BugReportScreen matching `craftforge_try.html` with in-page Sent Confirmation card.
 class BugReportScreen extends StatefulWidget {
   final AppState state;
 
@@ -30,6 +32,7 @@ class _BugReportScreenState extends State<BugReportScreen> {
   final _reasonCtrl = TextEditingController();
   final List<String> _attachments = [];
   bool _submitting = false;
+  BugReportEntry? _submitted;
 
   @override
   void dispose() {
@@ -82,16 +85,12 @@ class _BugReportScreenState extends State<BugReportScreen> {
         attachmentPaths: _attachments,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            entry.syncedToFirestore
-                ? 'Laporan berjaya dihantar ke baris gilir admin.'
-                : 'Laporan disimpan tempatan (gagal segerak ke pelayan buat masa ini).',
-          ),
-        ),
-      );
-      Navigator.of(context).pop();
+      setState(() {
+        _submitted = entry;
+        _titleCtrl.clear();
+        _reasonCtrl.clear();
+        _attachments.clear();
+      });
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -105,283 +104,432 @@ class _BugReportScreenState extends State<BugReportScreen> {
   @override
   Widget build(BuildContext context) {
     final pal = widget.state.palette;
+    final submitted = _submitted;
 
     return Scaffold(
       backgroundColor: pal.bg,
-      appBar: AppBar(
-        backgroundColor: pal.bg,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: pal.fg, size: 19),
-        ),
-        title: Text(
-          'Lapor Bug',
-          style: TextStyle(
-            color: pal.fg,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
       body: SafeArea(
-        child: ListView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        child: Column(
           children: [
-            Text(
-              'Kategori Masalah',
-              style: TextStyle(
-                color: pal.fg,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: _categories.map((cat) {
-                final active = _category == cat;
-                return GestureDetector(
-                  onTap: () => setState(() => _category = cat),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: active ? pal.accent : pal.card,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: active ? pal.accent : pal.line,
-                      ),
-                    ),
+            // Exact HTML header: `‹ Tetapan` | `Lapor Bug`
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).pop(),
                     child: Text(
-                      cat,
+                      '‹ Tetapan',
                       style: TextStyle(
-                        color: active ? pal.onAccent : pal.fg2,
-                        fontSize: 12.6,
-                        fontWeight: FontWeight.w700,
+                        color: pal.accent,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Gambar / Video Bukti (${_attachments.length}/3)',
+                  const Spacer(),
+                  Text(
+                    'Lapor Bug',
                     style: TextStyle(
                       color: pal.fg,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-                TextButton.icon(
-                  onPressed: _pickMedia,
-                  icon: Icon(Icons.add_photo_alternate_outlined, color: pal.fg, size: 18),
-                  label: Text(
-                    'Tambah',
-                    style: TextStyle(color: pal.fg, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
+                  const Spacer(),
+                  const SizedBox(width: 68),
+                ],
+              ),
             ),
-            if (_attachments.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: _attachments.map((filePath) {
-                  final video = _isVideo(filePath);
-                  return Stack(
-                    children: [
-                      Container(
-                        width: 96,
-                        height: 96,
+            Expanded(
+              child: ListView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                children: [
+                  if (submitted != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 26,
+                      ),
+                      decoration: BoxDecoration(
+                        color: pal.card,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: pal.line),
+                      ),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: pal.accent,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              Icons.check_rounded,
+                              color: pal.onAccent,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Laporan Berjaya Dihantar',
+                            style: TextStyle(
+                              color: pal.fg,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: pal.card2,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '#CF-${submitted.id.length > 6 ? submitted.id.substring(0, 6).toUpperCase() : submitted.id.toUpperCase()}',
+                              style: TextStyle(
+                                color: pal.fg,
+                                fontSize: 11.8,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            submitted.syncedToFirestore
+                                ? 'Laporan beserta lampiran anda telah dimasukkan ke barisan App Admin untuk semakan.'
+                                : 'Laporan disimpan tempatan (pelayan tidak dapat dicapai buat masa ini).',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: pal.fg2,
+                              fontSize: 12.6,
+                              height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(color: pal.lineStrong),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                            ),
+                            onPressed: () => setState(() => _submitted = null),
+                            child: Text(
+                              'Hantar Laporan Lain',
+                              style: TextStyle(
+                                color: pal.fg,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else ...[
+                    Text(
+                      'KATEGORI MASALAH',
+                      style: TextStyle(
+                        color: pal.fg3,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: _categories.map((cat) {
+                        final active = _category == cat;
+                        return GestureDetector(
+                          onTap: () => setState(() => _category = cat),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 13,
+                              vertical: 7.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: active ? pal.accent : pal.card,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: active ? pal.accent : pal.line,
+                              ),
+                            ),
+                            child: Text(
+                              cat,
+                              style: TextStyle(
+                                color: active ? pal.onAccent : pal.fg2,
+                                fontSize: 12.2,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'LAMPIRAN GAMBAR ATAU VIDEO',
+                      style: TextStyle(
+                        color: pal.fg3,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    GestureDetector(
+                      onTap: _pickMedia,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 18,
+                          horizontal: 14,
+                        ),
                         decoration: BoxDecoration(
                           color: pal.card,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: pal.line),
+                          border: Border.all(color: pal.lineStrong),
                         ),
-                        clipBehavior: Clip.antiAlias,
-                        child: video
-                            ? Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.videocam_rounded,
-                                    color: pal.fg,
-                                    size: 28,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    child: Text(
-                                      p.basename(filePath),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: pal.fg2,
-                                        fontSize: 9.5,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : Image.file(
-                                File(filePath),
-                                fit: BoxFit.cover,
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.add_photo_alternate_outlined,
+                              color: pal.fg2,
+                              size: 24,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Tambah Gambar atau Video Bug',
+                              style: TextStyle(
+                                color: pal.fg,
+                                fontSize: 12.8,
+                                fontWeight: FontWeight.w700,
                               ),
-                      ),
-                      Positioned(
-                        top: 4,
-                        right: 4,
-                        child: GestureDetector(
-                          onTap: () =>
-                              setState(() => _attachments.remove(filePath)),
-                          child: Container(
-                            width: 22,
-                            height: 22,
-                            decoration: const BoxDecoration(
-                              color: Color(0xCC000000),
-                              shape: BoxShape.circle,
                             ),
-                            child: const Icon(
-                              Icons.close_rounded,
-                              color: Colors.white,
-                              size: 14,
+                            const SizedBox(height: 2),
+                            Text(
+                              'PNG, JPG, atau MP4 (maksimum 3 fail)',
+                              style: TextStyle(color: pal.fg3, fontSize: 11),
                             ),
-                          ),
+                          ],
                         ),
+                      ),
+                    ),
+                    if (_attachments.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 9,
+                        runSpacing: 9,
+                        children: _attachments.map((filePath) {
+                          final video = _isVideo(filePath);
+                          return Stack(
+                            children: [
+                              Container(
+                                width: 88,
+                                height: 88,
+                                decoration: BoxDecoration(
+                                  color: pal.card,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: pal.line),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: video
+                                    ? Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.videocam_rounded,
+                                            color: pal.fg,
+                                            size: 24,
+                                          ),
+                                          Text(
+                                            p.basename(filePath),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: pal.fg2,
+                                              fontSize: 9,
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : Image.file(
+                                        File(filePath),
+                                        fit: BoxFit.cover,
+                                      ),
+                              ),
+                              Positioned(
+                                top: 3,
+                                right: 3,
+                                child: GestureDetector(
+                                  onTap: () => setState(
+                                    () => _attachments.remove(filePath),
+                                  ),
+                                  child: Container(
+                                    width: 20,
+                                    height: 20,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xCC000000),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.close_rounded,
+                                      color: Colors.white,
+                                      size: 13,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        }).toList(),
                       ),
                     ],
-                  );
-                }).toList(),
-              ),
-            ] else
-              GestureDetector(
-                onTap: _pickMedia,
-                child: Container(
-                  height: 82,
-                  decoration: BoxDecoration(
-                    color: pal.card,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: pal.line),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    'Tekan untuk lampirkan tangkapan skrin atau video (.png/.jpg/.mp4)',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: pal.fg3, fontSize: 12.5),
-                  ),
-                ),
-              ),
-            const SizedBox(height: 20),
-            Text(
-              'Tajuk Ringkas',
-              style: TextStyle(
-                color: pal.fg,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _titleCtrl,
-              style: TextStyle(color: pal.fg, fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Contoh: Gagal muat turun fail addon besar',
-                hintStyle: TextStyle(color: pal.fg3),
-                filled: true,
-                fillColor: pal.card,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: pal.line),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: pal.line),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Alasan / Penerangan Masalah',
-              style: TextStyle(
-                color: pal.fg,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _reasonCtrl,
-              maxLines: 5,
-              style: TextStyle(color: pal.fg, fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Terangkan langkah bagaimana bug ini berlaku...',
-                hintStyle: TextStyle(color: pal.fg3),
-                filled: true,
-                fillColor: pal.card,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: pal.line),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: pal.line),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: pal.card,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: pal.line),
-              ),
-              child: Text(
-                'Maklumat automatik disertakan: CraftForge v${AppConstants.appVersion}  •  Mod ${widget.state.displayMode.name.toUpperCase()}',
-                style: TextStyle(color: pal.fg3, fontSize: 11.8),
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 50,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: pal.accent,
-                  foregroundColor: pal.onAccent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                onPressed: _submitting ? null : _submit,
-                child: _submitting
-                    ? SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: pal.onAccent,
+                    const SizedBox(height: 16),
+                    Text(
+                      'TAJUK RINGKAS',
+                      style: TextStyle(
+                        color: pal.fg3,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    TextField(
+                      controller: _titleCtrl,
+                      style: TextStyle(color: pal.fg, fontSize: 13.8),
+                      decoration: InputDecoration(
+                        hintText: 'Contoh: Gabung addon terhenti pada 80%',
+                        hintStyle: TextStyle(color: pal.fg3),
+                        filled: true,
+                        fillColor: pal.card,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: pal.line),
                         ),
-                      )
-                    : const Text(
-                        'Hantar Laporan',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: pal.line),
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'ALASAN / PENERANGAN BUG',
+                      style: TextStyle(
+                        color: pal.fg3,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    TextField(
+                      controller: _reasonCtrl,
+                      maxLines: 4,
+                      style: TextStyle(color: pal.fg, fontSize: 13.8),
+                      decoration: InputDecoration(
+                        hintText: 'Terangkan langkah yang berlaku sebelum bug muncul...',
+                        hintStyle: TextStyle(color: pal.fg3),
+                        filled: true,
+                        fillColor: pal.card,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: pal.line),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: pal.line),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        color: pal.card,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: pal.line),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Dihantar terus ke App Admin',
+                            style: TextStyle(
+                              color: pal.fg2,
+                              fontSize: 12.2,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: pal.card2,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'v${AppConstants.appVersion} • ${widget.state.displayMode.name.toUpperCase()}',
+                              style: TextStyle(
+                                color: pal.fg2,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: pal.accent,
+                          foregroundColor: pal.onAccent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                        ),
+                        onPressed: _submitting ? null : _submit,
+                        child: _submitting
+                            ? SizedBox(
+                                width: 19,
+                                height: 19,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: pal.onAccent,
+                                ),
+                              )
+                            : const Text(
+                                'Hantar Laporan Bug',
+                                style: TextStyle(
+                                  fontSize: 14.2,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],

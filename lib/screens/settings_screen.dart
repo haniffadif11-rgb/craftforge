@@ -11,6 +11,11 @@ import '../widgets/ios_settings_widgets.dart';
 import 'about_screen.dart';
 import 'bug_report_screen.dart';
 
+/// iPhone inset-grouped SettingsScreen matching `craftforge_try.html` exactly:
+/// - Static NON-CLICKABLE profile card (no chevron, no tap handler)
+/// - `PAPARAN`: Mod Cerah switch + Monokrom (Opsyen A) checkmark row + Emerald Solid (Opsyen B) checkmark row
+/// - `APLIKASI`: Lapor Bug (`Admin ›`), Storan Tempatan, Info Aplikasi (`v1.0.0 ›`)
+/// - `AKAUN`: centered red Log Keluar
 class SettingsScreen extends StatelessWidget {
   final AppState state;
 
@@ -112,7 +117,7 @@ class SettingsScreen extends StatelessWidget {
         padding: EdgeInsets.only(bottom: bottomPad),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
             child: Text(
               'Tetapan',
               style: TextStyle(
@@ -123,13 +128,13 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
-          // STATIC, NON-CLICKABLE User Profile Card (per explicit user request: NO tap action, NO chevron!)
+          // STATIC, NON-CLICKABLE User Profile Card
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 16),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             decoration: BoxDecoration(
               color: p.card,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: p.line, width: 0.8),
             ),
             child: Row(
@@ -171,7 +176,7 @@ class SettingsScreen extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: p.fg,
-                          fontSize: 16.5,
+                          fontSize: 17,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.3,
                         ),
@@ -180,13 +185,10 @@ class SettingsScreen extends StatelessWidget {
                       Text(
                         user?.email.isNotEmpty == true
                             ? user!.email
-                            : (user?.provider.label ?? ''),
+                            : 'Akaun CraftForge • ${user?.provider.label ?? ""}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: p.fg3,
-                          fontSize: 12.6,
-                        ),
+                        style: TextStyle(color: p.fg3, fontSize: 12.5),
                       ),
                     ],
                   ),
@@ -195,7 +197,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
 
-          // PAPARAN section
+          // PAPARAN — exact HTML checkmark rows!
           IosSectionHeader(title: 'Paparan', palette: p),
           IosInsetGroup(
             palette: p,
@@ -203,17 +205,14 @@ class SettingsScreen extends StatelessWidget {
               IosSettingRow(
                 palette: p,
                 leading: IosRowIcon(
-                  bgColor: p.isLight
-                      ? const Color(0xFFFF9500)
-                      : const Color(0xFF3A3A3C),
+                  bgColor: p.accent,
                   child: SunMoonIcon(
                     showSun: p.isLight,
-                    color: Colors.white,
+                    color: p.onAccent,
                     size: 16,
                   ),
                 ),
-                title: 'Mod Cerah',
-                subtitle: p.isLight ? 'Cerahan bersih' : 'Hitam OLED',
+                title: 'Mod Cerah (Light)',
                 trailing: IosPillSwitch(
                   value: state.displayMode == AppDisplayMode.light,
                   palette: p,
@@ -222,64 +221,48 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(15, 11, 15, 13),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        IosRowIcon(
-                          bgColor: p.isEmerald
-                              ? const Color(0xFF16A34A)
-                              : const Color(0xFF27272A),
-                          child: const Icon(
-                            Icons.palette_outlined,
-                            color: Colors.white,
-                            size: 17,
-                          ),
-                        ),
-                        const SizedBox(width: 13),
-                        Text(
-                          'Warna Tema',
-                          style: TextStyle(
-                            color: p.fg,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 11),
-                    Row(
-                      children: [
-                        _AccentChoice(
-                          label: 'Monokrom',
-                          dotColor: p.isLight
-                              ? const Color(0xFF111113)
-                              : const Color(0xFFFFFFFF),
-                          active: state.accentStyle == AppAccentStyle.mono,
-                          palette: p,
-                          onTap: () => state.setAccentStyle(AppAccentStyle.mono),
-                        ),
-                        const SizedBox(width: 10),
-                        _AccentChoice(
-                          label: 'Emerald Solid',
-                          dotColor: const Color(0xFF16A34A),
-                          active: state.accentStyle == AppAccentStyle.emerald,
-                          palette: p,
-                          onTap: () =>
-                              state.setAccentStyle(AppAccentStyle.emerald),
-                        ),
-                      ],
-                    ),
-                  ],
+              IosSettingRow(
+                palette: p,
+                leading: const IosRowIcon(
+                  bgColor: Color(0xFF27272A),
+                  child: Icon(Icons.circle, color: Colors.white, size: 13),
                 ),
+                title: 'Monokrom (Opsyen A)',
+                trailing: state.accentStyle == AppAccentStyle.mono
+                    ? Text(
+                        '✓',
+                        style: TextStyle(
+                          color: p.accent,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      )
+                    : null,
+                onTap: () => state.setAccentStyle(AppAccentStyle.mono),
+              ),
+              IosSettingRow(
+                palette: p,
+                leading: const IosRowIcon(
+                  bgColor: Color(0xFF16A34A),
+                  child: Icon(Icons.circle, color: Colors.white, size: 13),
+                ),
+                title: 'Emerald Solid (Opsyen B)',
+                trailing: state.accentStyle == AppAccentStyle.emerald
+                    ? Text(
+                        '✓',
+                        style: TextStyle(
+                          color: p.accent,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      )
+                    : null,
+                onTap: () => state.setAccentStyle(AppAccentStyle.emerald),
               ),
             ],
           ),
 
-          // APLIKASI section
+          // APLIKASI
           IosSectionHeader(title: 'Aplikasi', palette: p),
           IosInsetGroup(
             palette: p,
@@ -287,7 +270,7 @@ class SettingsScreen extends StatelessWidget {
               IosSettingRow(
                 palette: p,
                 leading: const IosRowIcon(
-                  bgColor: Color(0xFFFF3B30),
+                  bgColor: Color(0xFFDC2626),
                   child: Icon(
                     Icons.bug_report_outlined,
                     color: Colors.white,
@@ -295,7 +278,10 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 title: 'Lapor Bug',
-                subtitle: 'Hantar gambar/video masalah ke admin',
+                trailing: Text(
+                  'Admin',
+                  style: TextStyle(color: p.fg3, fontSize: 13),
+                ),
                 showChevron: true,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -306,7 +292,7 @@ class SettingsScreen extends StatelessWidget {
               IosSettingRow(
                 palette: p,
                 leading: const IosRowIcon(
-                  bgColor: Color(0xFF5E5CE6),
+                  bgColor: Color(0xFF3F3F46),
                   child: Icon(
                     Icons.storage_rounded,
                     color: Colors.white,
@@ -314,22 +300,28 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 title: 'Storan Tempatan',
-                subtitle: formatBytes(state.storageBytes),
+                trailing: Text(
+                  formatBytes(state.storageBytes),
+                  style: TextStyle(color: p.fg3, fontSize: 13),
+                ),
                 showChevron: true,
                 onTap: () => _confirmClearStorage(context),
               ),
               IosSettingRow(
                 palette: p,
-                leading: const IosRowIcon(
-                  bgColor: Color(0xFF0A84FF),
+                leading: IosRowIcon(
+                  bgColor: p.accent,
                   child: Icon(
                     Icons.info_outline_rounded,
-                    color: Colors.white,
+                    color: p.onAccent,
                     size: 17,
                   ),
                 ),
                 title: 'Info Aplikasi',
-                subtitle: 'v${AppConstants.appVersion}  •  ${AppConstants.developerName}',
+                trailing: Text(
+                  'v${AppConstants.appVersion}',
+                  style: TextStyle(color: p.fg3, fontSize: 13),
+                ),
                 showChevron: true,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -340,7 +332,7 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
 
-          // AKAUN section
+          // AKAUN
           IosSectionHeader(title: 'Akaun', palette: p),
           IosInsetGroup(
             palette: p,
@@ -355,7 +347,7 @@ class SettingsScreen extends StatelessWidget {
                       style: TextStyle(
                         color: p.danger,
                         fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -364,70 +356,6 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AccentChoice extends StatelessWidget {
-  final String label;
-  final Color dotColor;
-  final bool active;
-  final CfPalette palette;
-  final VoidCallback onTap;
-
-  const _AccentChoice({
-    required this.label,
-    required this.dotColor,
-    required this.active,
-    required this.palette,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-          decoration: BoxDecoration(
-            color: active ? palette.card2 : palette.bg,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: active ? palette.accent : palette.line,
-              width: active ? 1.4 : 1,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 13,
-                height: 13,
-                decoration: BoxDecoration(
-                  color: dotColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: palette.lineStrong, width: 0.8),
-                ),
-              ),
-              const SizedBox(width: 7),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: palette.fg,
-                    fontSize: 12.6,
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

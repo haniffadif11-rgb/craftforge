@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../core/constants.dart';
+import '../models/addon_models.dart';
 import '../providers/app_state.dart';
 
+/// Welcome splash matching `craftforge_try.html` (dashed orbit ring, floating pill cards, Mula Teroka CTA).
 class WelcomeScreen extends StatefulWidget {
   final AppState state;
 
@@ -28,13 +30,13 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     super.initState();
     _floatCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 4),
+      duration: const Duration(seconds: 24),
     )..repeat();
     _progressCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2400),
+      duration: const Duration(milliseconds: 2600),
     )..forward();
-    _finishTimer = Timer(const Duration(milliseconds: 2550), () {
+    _finishTimer = Timer(const Duration(milliseconds: 3000), () {
       if (mounted) widget.state.finishWelcome();
     });
   }
@@ -51,157 +53,279 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   Widget build(BuildContext context) {
     final p = widget.state.palette;
     final userName = widget.state.user?.displayName.split(' ').first ?? 'Pemain';
-    final topLogos = widget.state.catalogItems
-        .map((e) => e.logoUrl)
-        .whereType<String>()
-        .where((u) => u.isNotEmpty)
-        .take(5)
-        .toList();
+    final floatingItems = widget.state.catalogItems.take(4).toList();
 
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Subtle floating top addon/mod icons orbiting behind the welcome logo
-            if (topLogos.isNotEmpty)
-              AnimatedBuilder(
-                animation: _floatCtrl,
-                builder: (context, _) {
-                  return Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      for (var i = 0; i < topLogos.length; i++)
-                        _buildFloatingTile(
-                          index: i,
-                          total: topLogos.length,
-                          url: topLogos[i],
-                          t: _floatCtrl.value,
-                          palette: p,
-                        ),
-                    ],
-                  );
-                },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 26),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'CRAFTFORGE',
+                style: TextStyle(
+                  color: p.fg3,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.3,
+                ),
               ),
-            // Main welcome center card
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0.72, end: 1.0),
-                  duration: const Duration(milliseconds: 700),
-                  curve: CfCurves.springOut,
-                  builder: (_, scale, child) =>
-                      Transform.scale(scale: scale, child: child),
-                  child: Container(
-                    width: 88,
-                    height: 88,
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: p.lineStrong, width: 1.2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          blurRadius: 28,
-                          offset: const Offset(0, 12),
+              SizedBox(
+                height: 290,
+                width: double.infinity,
+                child: AnimatedBuilder(
+                  animation: _floatCtrl,
+                  builder: (context, child) {
+                    final t = _floatCtrl.value;
+                    return Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        CustomPaint(
+                          size: const Size(220, 220),
+                          painter: _DashedRingPainter(
+                            angle: t * math.pi * 2,
+                            color: p.lineStrong,
+                          ),
                         ),
+                        // Floating real addon pill cards around the logo
+                        for (var i = 0; i < floatingItems.length; i++)
+                          _FloatingAddonPill(
+                            item: floatingItems[i],
+                            offset: _pillOffset(i, t),
+                            palette: p,
+                          ),
+                        child!,
                       ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Image.asset(
-                      AppConstants.appIconAsset,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Selamat datang,',
-                  style: TextStyle(
-                    color: p.fg2,
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  userName,
-                  style: TextStyle(
-                    color: p.fg,
-                    fontSize: 31,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.9,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Menyediakan katalog Bedrock & Java untuk anda...',
-                  style: TextStyle(
-                    color: p.fg3,
-                    fontSize: 12.8,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 26),
-                SizedBox(
-                  width: 164,
-                  height: 4,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: AnimatedBuilder(
-                      animation: _progressCtrl,
-                      builder: (_, __) => LinearProgressIndicator(
-                        value: _progressCtrl.value,
-                        backgroundColor: p.card2,
-                        valueColor: AlwaysStoppedAnimation<Color>(p.accent),
+                    );
+                  },
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.72, end: 1.0),
+                    duration: const Duration(milliseconds: 650),
+                    curve: CfCurves.springOut,
+                    builder: (_, scale, c) =>
+                        Transform.scale(scale: scale, child: c),
+                    child: Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: p.lineStrong, width: 1.2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.asset(
+                        AppConstants.appIconAsset,
+                        fit: BoxFit.cover,
                       ),
                     ),
                   ),
                 ),
-              ],
+              ),
+              Column(
+                children: [
+                  Text(
+                    'Selamat Datang!',
+                    style: TextStyle(
+                      color: p.fg,
+                      fontSize: 25,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    userName,
+                    style: TextStyle(
+                      color: p.accent,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Menyediakan addon Bedrock dan mod Java teratas untuk anda.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: p.fg2,
+                      fontSize: 12.6,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: 142,
+                    height: 4,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: AnimatedBuilder(
+                        animation: _progressCtrl,
+                        builder: (_, _) => LinearProgressIndicator(
+                          value: _progressCtrl.value,
+                          backgroundColor: p.card2,
+                          valueColor: AlwaysStoppedAnimation<Color>(p.accent),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: 248,
+                    height: 46,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: p.accent,
+                        foregroundColor: p.onAccent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      onPressed: widget.state.finishWelcome,
+                      child: const Text(
+                        'Mula Teroka',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Offset _pillOffset(int index, double t) {
+    final bob = math.sin(t * math.pi * 6 + index * 1.4) * 5;
+    return switch (index) {
+      0 => Offset(-82, -88 + bob),
+      1 => Offset(84, -66 - bob),
+      2 => Offset(-84, 78 - bob),
+      _ => Offset(84, 88 + bob),
+    };
+  }
+}
+
+class _FloatingAddonPill extends StatelessWidget {
+  final AddonItem item;
+  final Offset offset;
+  final CfPalette palette;
+
+  const _FloatingAddonPill({
+    required this.item,
+    required this.offset,
+    required this.palette,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.translate(
+      offset: offset,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 142),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: palette.card,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: palette.lineStrong),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x28000000),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: palette.card2,
+                borderRadius: BorderRadius.circular(7),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: (item.logoUrl != null && item.logoUrl!.isNotEmpty)
+                  ? CachedNetworkImage(
+                      imageUrl: item.logoUrl!,
+                      fit: BoxFit.cover,
+                    )
+                  : Icon(
+                      Icons.extension_rounded,
+                      size: 14,
+                      color: palette.fg3,
+                    ),
+            ),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.fg,
+                      fontSize: 10.2,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    item.edition.label,
+                    style: TextStyle(
+                      color: palette.fg3,
+                      fontSize: 8.6,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildFloatingTile({
-    required int index,
-    required int total,
-    required String url,
-    required double t,
-    required CfPalette palette,
-  }) {
-    final angle = (index / total) * math.pi * 2 + t * math.pi * 0.4;
-    final radiusX = 128.0 + (index.isEven ? 8 : -8);
-    final radiusY = 172.0;
-    final dx = math.cos(angle) * radiusX;
-    final dy = math.sin(angle) * radiusY + math.sin(t * math.pi * 2 + index) * 8;
+class _DashedRingPainter extends CustomPainter {
+  final double angle;
+  final Color color;
 
-    return Transform.translate(
-      offset: Offset(dx, dy),
-      child: Opacity(
-        opacity: 0.72,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: palette.card,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: palette.lineStrong),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: CachedNetworkImage(
-            imageUrl: url,
-            fit: BoxFit.cover,
-            placeholder: (_, __) => const SizedBox.shrink(),
-            errorWidget: (_, __, ___) => const SizedBox.shrink(),
-          ),
-        ),
-      ),
-    );
+  const _DashedRingPainter({required this.angle, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    const count = 28;
+    for (var i = 0; i < count; i++) {
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: size.width / 2),
+        angle + (i / count) * math.pi * 2,
+        0.11,
+        false,
+        p,
+      );
+    }
   }
+
+  @override
+  bool shouldRepaint(covariant _DashedRingPainter old) => old.angle != angle;
 }

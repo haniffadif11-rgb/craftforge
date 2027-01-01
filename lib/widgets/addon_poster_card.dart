@@ -5,6 +5,7 @@ import '../core/app_theme.dart';
 import '../models/addon_models.dart';
 import 'edition_badge.dart';
 
+/// Compact poster card matching `craftforge_try.html` (110px banner + logo/meta/Lihat).
 class AddonPosterCard extends StatelessWidget {
   final AddonItem item;
   final CfPalette palette;
@@ -28,19 +29,18 @@ class AddonPosterCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
+        margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
           color: p.card,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: p.line, width: 1),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top poster image with floating edition + loader/version pills
             SizedBox(
-              height: 158,
+              height: 112,
               width: double.infinity,
               child: Stack(
                 fit: StackFit.expand,
@@ -49,12 +49,11 @@ class AddonPosterCard extends StatelessWidget {
                     CachedNetworkImage(
                       imageUrl: banner,
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(color: p.card2),
-                      errorWidget: (_, __, ___) => _FallbackBanner(palette: p),
+                      placeholder: (_, _) => Container(color: p.card2),
+                      errorWidget: (_, _, _) => _FallbackBanner(palette: p),
                     )
                   else
                     _FallbackBanner(palette: p),
-                  // Subtle bottom scrim for depth
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -62,29 +61,24 @@ class AddonPosterCard extends StatelessWidget {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Colors.black.withValues(alpha: 0.14),
+                            Colors.black.withValues(alpha: 0.16),
                             Colors.transparent,
-                            Colors.black.withValues(alpha: 0.48),
+                            Colors.black.withValues(alpha: 0.36),
                           ],
                         ),
                       ),
                     ),
                   ),
                   Positioned(
-                    top: 10,
-                    left: 10,
-                    child: EditionBadge(edition: item.edition, palette: p),
-                  ),
-                  Positioned(
-                    top: 10,
-                    right: 10,
+                    top: 9,
+                    left: 9,
+                    right: 9,
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        OverlayMetaPill(text: item.typeBadge, isLight: p.isLight),
-                        const SizedBox(width: 5),
+                        EditionBadge(edition: item.edition, palette: p),
                         OverlayMetaPill(
-                          text: item.versionBadge,
+                          text: '${item.typeBadge} • ${item.versionBadge}',
                           isLight: p.isLight,
                         ),
                       ],
@@ -93,18 +87,16 @@ class AddonPosterCard extends StatelessWidget {
                 ],
               ),
             ),
-            // Bottom row: logo + title/author/stats + Lihat button
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 13),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
-                    width: 46,
-                    height: 46,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
                       color: p.card2,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(11),
                       border: Border.all(color: p.line),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -112,17 +104,17 @@ class AddonPosterCard extends StatelessWidget {
                         ? CachedNetworkImage(
                             imageUrl: item.logoUrl!,
                             fit: BoxFit.cover,
-                            placeholder: (_, __) => const SizedBox.shrink(),
-                            errorWidget: (_, __, ___) => Icon(
+                            placeholder: (_, _) => const SizedBox.shrink(),
+                            errorWidget: (_, _, _) => Icon(
                               Icons.extension_rounded,
                               color: p.fg3,
-                              size: 22,
+                              size: 20,
                             ),
                           )
                         : Icon(
                             Icons.extension_rounded,
                             color: p.fg3,
-                            size: 22,
+                            size: 20,
                           ),
                   ),
                   const SizedBox(width: 11),
@@ -136,51 +128,40 @@ class AddonPosterCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: p.fg,
-                            fontSize: 15,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            letterSpacing: -0.25,
+                            letterSpacing: -0.2,
                           ),
                         ),
-                        const SizedBox(height: 2.5),
+                        const SizedBox(height: 2),
                         Text(
-                          'oleh ${item.author}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: p.fg2,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${item.formattedDownloads} muat turun  •  $fileSize',
+                          '${item.author} • ${item.formattedDownloads} • $fileSize',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: p.fg3,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
+                      horizontal: 10,
+                      vertical: 5.5,
                     ),
                     decoration: BoxDecoration(
-                      color: p.accent,
-                      borderRadius: BorderRadius.circular(999),
+                      color: p.accentSoft,
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       'Lihat',
                       style: TextStyle(
-                        color: p.onAccent,
-                        fontSize: 12.2,
+                        color: p.accent,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -204,7 +185,7 @@ class _FallbackBanner extends StatelessWidget {
     return Container(
       color: palette.card2,
       alignment: Alignment.center,
-      child: Icon(Icons.layers_rounded, color: palette.fg3, size: 38),
+      child: Icon(Icons.layers_rounded, color: palette.fg3, size: 32),
     );
   }
 }

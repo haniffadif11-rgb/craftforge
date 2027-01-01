@@ -159,7 +159,7 @@ class _LiquidGlassNavState extends State<LiquidGlassNav>
                                 children: [
                                   _NavTabItem(
                                     index: 0,
-                                    label: 'Jelajah',
+                                    label: 'Teroka',
                                     active: widget.activeIndex == 0,
                                     palette: p,
                                     onTap: () => widget.onTap(0),

@@ -58,53 +58,38 @@ class _ExploreScreenState extends State<ExploreScreen> {
             parent: BouncingScrollPhysics(),
           ),
           slivers: [
-            // Header with Sun/Moon display mode toggle
+            // Header matching HTML: `Teroka` + Sun/Moon button
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Jelajah',
-                            style: TextStyle(
-                              color: p.fg,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.9,
-                              height: 1.05,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Addon Bedrock & Mod Java terkini',
-                            style: TextStyle(
-                              color: p.fg2,
-                              fontSize: 12.8,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      'Teroka',
+                      style: TextStyle(
+                        color: p.fg,
+                        fontSize: 27,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.7,
+                        height: 1.05,
                       ),
                     ),
                     GestureDetector(
                       onTap: s.toggleDisplayMode,
                       child: Container(
-                        width: 40,
-                        height: 40,
+                        width: 36,
+                        height: 36,
                         decoration: BoxDecoration(
                           color: p.card,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(11),
                           border: Border.all(color: p.line),
                         ),
                         alignment: Alignment.center,
                         child: SunMoonIcon(
                           showSun: !p.isLight,
                           color: p.fg,
-                          size: 18,
+                          size: 17,
                         ),
                       ),
                     ),
@@ -115,14 +100,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
             // Search box
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                 child: TextField(
                   controller: _searchCtrl,
                   onChanged: s.updateSearchQuery,
-                  style: TextStyle(color: p.fg, fontSize: 14),
+                  style: TextStyle(color: p.fg, fontSize: 13.8),
                   decoration: InputDecoration(
-                    hintText: 'Cari addon, mod, shader, atau tekstur...',
-                    hintStyle: TextStyle(color: p.fg3, fontSize: 13.5),
+                    hintText: 'Cari addon atau mod...',
+                    hintStyle: TextStyle(color: p.fg3, fontSize: 13.2),
                     prefixIcon: Icon(
                       Icons.search_rounded,
                       color: p.fg3,
@@ -314,17 +299,17 @@ class _SkeletonCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          Container(height: 158, color: palette.card2),
+          Container(height: 112, color: palette.card2),
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
             child: Row(
               children: [
                 Container(
-                  width: 46,
-                  height: 46,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
                     color: palette.card2,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(11),
                   ),
                 ),
                 const SizedBox(width: 11),

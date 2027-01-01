@@ -78,7 +78,7 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                 physics: const BouncingScrollPhysics(),
                 slivers: [
                   SliverAppBar(
-                    expandedHeight: 230,
+                    expandedHeight: 164,
                     pinned: true,
                     backgroundColor: p.bg,
                     leading: Padding(
@@ -583,26 +583,59 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
               ),
             ),
           ),
-        SizedBox(
-          height: 50,
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: p.accent,
-              foregroundColor: p.onAccent,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+        Row(
+          children: [
+            SizedBox(
+              height: 48,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: p.card,
+                  side: BorderSide(color: p.lineStrong),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
+                onPressed: () {
+                  s.setActiveTab(2);
+                  Navigator.of(context).pop();
+                },
+                child: Text(
+                  'Gabung',
+                  style: TextStyle(
+                    color: p.fg,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
-            onPressed: () => s.startDownload(item, activeFile),
-            icon: const Icon(Icons.download_rounded, size: 20),
-            label: Text(
-              'Muat Turun  •  ${activeFile.formattedSize}',
-              style: const TextStyle(
-                fontSize: 14.8,
-                fontWeight: FontWeight.w800,
+            const SizedBox(width: 9),
+            Expanded(
+              child: SizedBox(
+                height: 48,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.accent,
+                    foregroundColor: p.onAccent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                  onPressed: () => s.startDownload(item, activeFile),
+                  child: Text(
+                    'Muat Turun (${activeFile.formattedSize})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ],
     );

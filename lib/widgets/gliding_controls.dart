@@ -4,8 +4,8 @@ import '../core/app_theme.dart';
 import '../models/addon_models.dart';
 
 /// Category chip row (`Semua`, `Addons`, `Mods`, `Texture`, `Shaders`)
-/// with a smooth gliding pill highlight.
-class GlidingCategoryChips extends StatelessWidget {
+/// with ONE single gliding active pill matching `craftforge_try.html`.
+class GlidingCategoryChips extends StatefulWidget {
   final AddonCategory selected;
   final ValueChanged<AddonCategory> onChanged;
   final CfPalette palette;
@@ -17,7 +17,7 @@ class GlidingCategoryChips extends StatelessWidget {
     required this.palette,
   });
 
-  static const _items = <(AddonCategory, String)>[
+  static const items = <(AddonCategory, String)>[
     (AddonCategory.all, 'Semua'),
     (AddonCategory.addons, 'Addons'),
     (AddonCategory.mods, 'Mods'),
@@ -26,64 +26,144 @@ class GlidingCategoryChips extends StatelessWidget {
   ];
 
   @override
+  State<GlidingCategoryChips> createState() => _GlidingCategoryChipsState();
+}
+
+class _GlidingCategoryChipsState extends State<GlidingCategoryChips> {
+  final List<GlobalKey> _keys =
+      List.generate(GlidingCategoryChips.items.length, (_) => GlobalKey());
+  final GlobalKey _rowKey = GlobalKey();
+  double _pillLeft = 0;
+  double _pillWidth = 64;
+  bool _measured = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measurePill());
+  }
+
+  @override
+  void didUpdateWidget(covariant GlidingCategoryChips old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _measurePill());
+    }
+  }
+
+  void _measurePill() {
+    if (!mounted) return;
+    final idx = GlidingCategoryChips.items
+        .indexWhere((e) => e.$1 == widget.selected);
+    if (idx < 0) return;
+    final rowCtx = _rowKey.currentContext;
+    final chipCtx = _keys[idx].currentContext;
+    if (rowCtx == null || chipCtx == null) return;
+    final rowBox = rowCtx.findRenderObject() as RenderBox?;
+    final chipBox = chipCtx.findRenderObject() as RenderBox?;
+    if (rowBox == null || chipBox == null || !rowBox.attached || !chipBox.attached) {
+      return;
+    }
+    final offset = chipBox.localToGlobal(Offset.zero, ancestor: rowBox);
+    setState(() {
+      _pillLeft = offset.dx;
+      _pillWidth = chipBox.size.width;
+      _measured = true;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final p = widget.palette;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          for (final (cat, label) in _items) ...[
-            _ChipButton(
-              label: label,
-              active: selected == cat,
-              palette: palette,
-              onTap: () => onChanged(cat),
+      child: SizedBox(
+        key: _rowKey,
+        height: 34,
+        child: Stack(
+          alignment: Alignment.centerLeft,
+          children: [
+            if (_measured)
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 340),
+                curve: CfCurves.springOut,
+                left: _pillLeft,
+                top: 2,
+                width: _pillWidth,
+                height: 30,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: p.accent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < GlidingCategoryChips.items.length; i++) ...[
+                  _ChipLabel(
+                    key: _keys[i],
+                    label: GlidingCategoryChips.items[i].$2,
+                    active:
+                        widget.selected == GlidingCategoryChips.items[i].$1,
+                    palette: p,
+                    showFallbackFill: !_measured &&
+                        widget.selected == GlidingCategoryChips.items[i].$1,
+                    onTap: () =>
+                        widget.onChanged(GlidingCategoryChips.items[i].$1),
+                  ),
+                  if (i < GlidingCategoryChips.items.length - 1)
+                    const SizedBox(width: 4),
+                ],
+              ],
             ),
-            const SizedBox(width: 8),
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-class _ChipButton extends StatelessWidget {
+class _ChipLabel extends StatelessWidget {
   final String label;
   final bool active;
   final CfPalette palette;
+  final bool showFallbackFill;
   final VoidCallback onTap;
 
-  const _ChipButton({
+  const _ChipLabel({
+    super.key,
     required this.label,
     required this.active,
     required this.palette,
+    required this.showFallbackFill,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 280),
-        curve: CfCurves.springOut,
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? palette.accent : palette.card,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: active ? palette.accent : palette.line,
-            width: 1,
-          ),
-        ),
+      child: Container(
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 13),
+        alignment: Alignment.center,
+        decoration: showFallbackFill
+            ? BoxDecoration(
+                color: palette.accent,
+                borderRadius: BorderRadius.circular(999),
+              )
+            : null,
         child: AnimatedDefaultTextStyle(
           duration: const Duration(milliseconds: 220),
           style: TextStyle(
             color: active ? palette.onAccent : palette.fg2,
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.1,
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w600,
           ),
           child: Text(label),
         ),
@@ -92,7 +172,7 @@ class _ChipButton extends StatelessWidget {
   }
 }
 
-/// Smooth gliding segmented switcher for `Semua | Bedrock | Java`.
+/// Exact HTML `.seg-slide` segmented switcher (`Semua | Bedrock | Java`).
 class GlidingEditionSwitcher extends StatelessWidget {
   final MinecraftEdition? selected; // null = Semua
   final ValueChanged<MinecraftEdition?> onChanged;
@@ -112,44 +192,40 @@ class GlidingEditionSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = palette;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(4),
-      height: 42,
+      padding: const EdgeInsets.all(3),
+      height: 38,
       decoration: BoxDecoration(
-        color: palette.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: palette.line),
+        color: p.card2,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final segWidth = constraints.maxWidth / 3;
-          final thumbColor = switch (selected) {
-            MinecraftEdition.bedrock => palette.bedrockBg,
-            MinecraftEdition.java => palette.javaBg,
-            null => palette.card2,
-          };
-          final thumbBorder = switch (selected) {
-            MinecraftEdition.bedrock => palette.bedrockBorder,
-            MinecraftEdition.java => palette.javaBorder,
-            null => palette.lineStrong,
-          };
-
           return Stack(
             children: [
               AnimatedPositioned(
-                duration: const Duration(milliseconds: 340),
+                duration: const Duration(milliseconds: 360),
                 curve: CfCurves.springOut,
                 left: _activeIndex * segWidth,
                 top: 0,
                 bottom: 0,
                 width: segWidth,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
+                child: Container(
                   decoration: BoxDecoration(
-                    color: thumbColor,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: thumbBorder, width: 0.9),
+                    color: p.card,
+                    borderRadius: BorderRadius.circular(9),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: p.isLight ? 0.10 : 0.25,
+                        ),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -158,22 +234,22 @@ class GlidingEditionSwitcher extends StatelessWidget {
                   _SegTab(
                     label: 'Semua',
                     active: selected == null,
-                    activeColor: palette.fg,
-                    inactiveColor: palette.fg2,
+                    activeColor: p.fg,
+                    inactiveColor: p.fg2,
                     onTap: () => onChanged(null),
                   ),
                   _SegTab(
                     label: 'Bedrock',
                     active: selected == MinecraftEdition.bedrock,
-                    activeColor: palette.bedrockFg,
-                    inactiveColor: palette.fg2,
+                    activeColor: p.fg,
+                    inactiveColor: p.fg2,
                     onTap: () => onChanged(MinecraftEdition.bedrock),
                   ),
                   _SegTab(
                     label: 'Java',
                     active: selected == MinecraftEdition.java,
-                    activeColor: palette.javaFg,
-                    inactiveColor: palette.fg2,
+                    activeColor: p.fg,
+                    inactiveColor: p.fg2,
                     onTap: () => onChanged(MinecraftEdition.java),
                   ),
                 ],
@@ -212,9 +288,8 @@ class _SegTab extends StatelessWidget {
             duration: const Duration(milliseconds: 200),
             style: TextStyle(
               color: active ? activeColor : inactiveColor,
-              fontSize: 12.8,
-              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-              letterSpacing: -0.1,
+              fontSize: 12.2,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w600,
             ),
             child: Text(label),
           ),

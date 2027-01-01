@@ -50,29 +50,21 @@ class _MergerScreenState extends State<MergerScreen> {
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Gabung Pek',
+                    'Gabung',
                     style: TextStyle(
                       color: p.fg,
-                      fontSize: 30,
+                      fontSize: 27,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: -0.9,
-                      height: 1.05,
+                      letterSpacing: -0.7,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Cantum addon Bedrock atau mod/pek Java secara berasingan',
-                    style: TextStyle(
-                      color: p.fg2,
-                      fontSize: 12.8,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+                  if (edition != null)
+                    EditionBadge(edition: edition, palette: p),
                 ],
               ),
             ),
@@ -82,6 +74,7 @@ class _MergerScreenState extends State<MergerScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: MergeChamberWidget(
                 packCount: selected.length,
+                totalBytes: selected.fold<int>(0, (sum, r) => sum + r.totalBytes),
                 edition: edition,
                 isMerging: s.isMerging,
                 isComplete: report != null && !s.isMerging,
